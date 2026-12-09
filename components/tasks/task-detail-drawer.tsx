@@ -40,6 +40,7 @@ import { TaskEditFields } from "@/components/tasks/task-edit-fields";
 import { LabelPicker } from "@/components/tasks/label-picker";
 import { SubtasksSection } from "@/components/tasks/subtasks-section";
 import { DependenciesSection } from "@/components/tasks/dependencies-section";
+import { TimeSection } from "@/components/tasks/time-section";
 import { isTypingTarget, taskShortcutFor } from "@/lib/shortcuts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -48,6 +49,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+/** The viewer's LOCAL calendar date as YYYY-MM-DD (toISOString would give the UTC date, wrong near midnight). */
+function localDateKey(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 function initialsOf(name?: string | null) {
   if (!name) return "?";
@@ -379,6 +386,18 @@ export function TaskDetailDrawer({
               blockedBy={data.blockedBy ?? []}
               blocking={data.blocking ?? []}
               candidates={data.dependencyCandidates ?? []}
+              onChanged={fetchData}
+            />
+
+            <TimeSection
+              taskId={taskId}
+              projectId={projectId}
+              entries={data.timeEntries ?? []}
+              focusSessions={data.focusSessions ?? []}
+              estimatePomodoros={data.task.estimate_pomodoros}
+              currentUserId={data.currentUserId ?? null}
+              myRole={data.myRole ?? null}
+              todayKey={localDateKey(new Date())}
               onChanged={fetchData}
             />
 

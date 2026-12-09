@@ -19,12 +19,17 @@ export async function getTaskDetails(taskId: string) {
     { data: comments },
     { data: focusSessions },
     { data: activityLogs },
+    { data: timeEntries },
+    { data: authData },
   ] = await Promise.all([
     supabase.from('task_checklist_items').select('*').eq('task_id', taskId).order('created_at', { ascending: true }),
     supabase.from('task_comments').select('*').eq('task_id', taskId).order('created_at', { ascending: false }),
     supabase.from('focus_sessions').select('*').eq('task_id', taskId).order('created_at', { ascending: false }),
-    supabase.from('task_activity').select('*').eq('task_id', taskId).order('created_at', { ascending: false })
+    supabase.from('task_activity').select('*').eq('task_id', taskId).order('created_at', { ascending: false }),
+    supabase.from('time_entries').select('id, user_id, minutes, entry_date, note, created_at').eq('task_id', taskId).order('entry_date', { ascending: false }).order('created_at', { ascending: false }),
+    supabase.auth.getUser(),
   ])
+  const currentUserId = authData?.user?.id ?? null
 
   const { data: memberRows } = await supabase
     .from('workspace_members')
@@ -85,6 +90,7 @@ export async function getTaskDetails(taskId: string) {
   ;(memberRows || []).forEach((m: any) => m.user_id && ids.add(m.user_id))
   ;(comments || []).forEach((c: any) => c.user_id && ids.add(c.user_id))
   ;(activityLogs || []).forEach((a: any) => a.user_id && ids.add(a.user_id))
+  ;(timeEntries || []).forEach((t: any) => t.user_id && ids.add(t.user_id))
 
   const { data: profiles } = ids.size > 0
     ? await supabase.from('profiles').select('id, full_name, avatar_url, email').in('id', Array.from(ids))
@@ -98,6 +104,9 @@ export async function getTaskDetails(taskId: string) {
     checklists: checklists || [],
     comments: (comments || []).map((c: any) => ({ ...c, author: profileById.get(c.user_id) || null })),
     focusSessions: focusSessions || [],
+    timeEntries: (timeEntries || []).map((t: any) => ({ ...t, author: profileById.get(t.user_id) || null })),
+    currentUserId,
+    myRole: (memberRows || []).find((m: any) => m.user_id === currentUserId)?.role ?? null,
     activityLogs: (activityLogs || []).map((a: any) => ({ ...a, actor: profileById.get(a.user_id) || null })),
     cycles: cycleRows || [],
     labels: labelRows || [],
