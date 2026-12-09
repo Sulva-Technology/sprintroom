@@ -7,7 +7,7 @@ import {
 
 describe('focus schedule defaults', () => {
   it('builds default pomodoro schedule values from a base time', () => {
-    const values = getDefaultPomodoroScheduleValues(new Date('2026-05-14T10:15:00+01:00'))
+    const values = getDefaultPomodoroScheduleValues(new Date(2026, 4, 14, 10, 15, 0))
 
     expect(values).toEqual({
       date: '2026-05-14',
@@ -16,7 +16,7 @@ describe('focus schedule defaults', () => {
   })
 
   it('builds a default focus-session start time five minutes ahead in local-input format', () => {
-    const value = getDefaultFocusSessionStartTime(new Date('2026-05-14T10:15:00+01:00'))
+    const value = getDefaultFocusSessionStartTime(new Date(2026, 4, 14, 10, 15, 0))
 
     expect(value).toBe('2026-05-14T10:20')
   })
