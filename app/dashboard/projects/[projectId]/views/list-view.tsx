@@ -74,7 +74,8 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen,
                           e.stopPropagation()
                           onOpen(task.id)
                         }}
-                        className={cn('min-w-0 flex-1 truncate text-left text-sm font-medium', task.status === 'done' && 'text-slate-400 line-through')}
+                        // min-w keeps the title readable on a phone: below it, the badges and date wrap to a second line instead of squeezing it.
+                        className={cn('min-w-[9rem] flex-1 truncate text-left text-sm font-medium', task.status === 'done' && 'text-slate-400 line-through')}
                       >
                         {task.title}
                       </button>
