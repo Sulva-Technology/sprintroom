@@ -10,6 +10,8 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu'
 import { updateTaskStatus, deleteTask } from '@/app/actions/tasks'
+import { toast } from 'sonner'
+import { runMutation } from '@/lib/tasks/mutation'
 import { MarkBlockedDialog } from './mark-blocked-dialog'
 
 const STATUSES = ['backlog', 'today', 'doing', 'review', 'done']
@@ -35,7 +37,8 @@ export function StatusMenu({ task, projectId, onMove }: { task: any, projectId: 
        const { addToSyncQueue } = await import('@/lib/offline/sync-queue');
        await addToSyncQueue('update_task_status', 'task', task.id, { status }, task.workspace_id, projectId);
     } else {
-       await updateTaskStatus(task.id, status, { projectId })
+       const failure = await runMutation(() => updateTaskStatus(task.id, status, { projectId }), 'Could not move the task')
+       if (failure) toast.error(failure)
     }
     
     setIsUpdating(false)
@@ -44,7 +47,8 @@ export function StatusMenu({ task, projectId, onMove }: { task: any, projectId: 
   const handleDelete = async () => {
     if (confirm('Delete this task?')) {
       setIsUpdating(true)
-      await deleteTask(task.id, projectId)
+      const failure = await runMutation(() => deleteTask(task.id, projectId), 'Could not delete the task')
+      if (failure) toast.error(failure)
       setIsUpdating(false)
     }
   }

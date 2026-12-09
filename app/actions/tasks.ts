@@ -22,11 +22,16 @@ export async function updateTaskStatus(id: string, status: string, options?: { p
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.from('tasks').update({ status: validated.data.status }).eq('id', validated.data.id)
+  // RLS turns a forbidden or missing-row UPDATE into zero matched rows, not an error, so ask for
+  // the row back; otherwise a refused change reports success and the UI shows a move that never happened.
+  const { data: changed, error } = await supabase.from('tasks').update({ status: validated.data.status }).eq('id', validated.data.id).select('id')
 
   if (error) {
     console.error('Supabase error:', error);
     return { success: false, error: { message: 'A database error occurred', details: error.message } };
+  }
+  if (!changed || changed.length === 0) {
+    return { success: false, error: { message: 'Task not found, or you do not have permission to change it' } };
   }
 
   if (validated.data.projectId) {
@@ -211,11 +216,15 @@ export async function deleteTask(id: string, projectId?: string) {
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.from('tasks').delete().eq('id', validated.data.id)
+  // Same RLS rule as updateTaskStatus: a delete that matched nothing must not report success.
+  const { data: removed, error } = await supabase.from('tasks').delete().eq('id', validated.data.id).select('id')
 
   if (error) {
     console.error('Supabase error:', error);
     return { success: false, error: { message: 'A database error occurred', details: error.message } };
+  }
+  if (!removed || removed.length === 0) {
+    return { success: false, error: { message: 'Task not found, or you do not have permission to delete it' } };
   }
 
   if (validated.data.projectId) {
