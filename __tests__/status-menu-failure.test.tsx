@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const toastError = vi.fn()
-vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a) } }))
+const toastSuccess = vi.fn()
+const toastWarning = vi.fn()
+vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: (...a: unknown[]) => toastSuccess(...a), warning: (...a: unknown[]) => toastWarning(...a) } }))
+const duplicateTask = vi.fn()
+vi.mock('@/app/actions/duplicate-task', () => ({ duplicateTask: (...a: unknown[]) => duplicateTask(...a) }))
 const deleteTask = vi.fn()
 const updateTaskStatus = vi.fn()
 vi.mock('@/app/actions/tasks', () => ({ deleteTask: (...a: unknown[]) => deleteTask(...a), updateTaskStatus: (...a: unknown[]) => updateTaskStatus(...a) }))
@@ -13,7 +17,7 @@ import { StatusMenu } from '@/app/dashboard/projects/[projectId]/status-menu'
 const task = { id: 't1', status: 'backlog', workspace_id: 'w' }
 
 beforeEach(() => {
-  toastError.mockReset(); deleteTask.mockReset(); updateTaskStatus.mockReset()
+  toastError.mockReset(); toastSuccess.mockReset(); toastWarning.mockReset(); duplicateTask.mockReset(); deleteTask.mockReset(); updateTaskStatus.mockReset()
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true })
 })
@@ -58,5 +62,35 @@ describe('StatusMenu failures are shown, never swallowed or fatal', () => {
     const user = await open()
     await user.click(await screen.findByText('Delete Task'))
     expect(deleteTask).not.toHaveBeenCalled()
+  })
+
+  it('Duplicate calls the action and confirms', async () => {
+    duplicateTask.mockResolvedValue({ success: true, id: 'n' })
+    render(<StatusMenu task={task} projectId="p1" />)
+    const user = await open()
+    await user.click(await screen.findByText('Duplicate'))
+    await waitFor(() => expect(duplicateTask).toHaveBeenCalledWith('t1', 'p1'))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Task duplicated'))
+  })
+
+  it('a partial duplicate is surfaced as a warning, not a clean success', async () => {
+    duplicateTask.mockResolvedValue({ success: true, id: 'n', warning: 'Duplicated, but the labels could not be copied' })
+    render(<StatusMenu task={task} projectId="p1" />)
+    const user = await open()
+    await user.click(await screen.findByText('Duplicate'))
+    await waitFor(() => expect(toastWarning).toHaveBeenCalledWith('Duplicated, but the labels could not be copied'))
+    expect(toastSuccess).not.toHaveBeenCalled()
+  })
+
+  it('a failed or thrown duplicate toasts and does not crash', async () => {
+    duplicateTask.mockResolvedValueOnce({ success: false, error: { message: 'You do not have permission to create tasks here' } })
+    render(<StatusMenu task={task} projectId="p1" />)
+    let user = await open()
+    await user.click(await screen.findByText('Duplicate'))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('You do not have permission to create tasks here'))
+    duplicateTask.mockRejectedValueOnce(new Error('network down'))
+    user = await open()
+    await user.click(await screen.findByText('Duplicate'))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Could not duplicate the task'))
   })
 })

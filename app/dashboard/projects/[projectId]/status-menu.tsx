@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu'
 import { updateTaskStatus, deleteTask } from '@/app/actions/tasks'
+import { duplicateTask } from '@/app/actions/duplicate-task'
 import { toast } from 'sonner'
 import { runMutation } from '@/lib/tasks/mutation'
 import { MarkBlockedDialog } from './mark-blocked-dialog'
@@ -41,6 +42,18 @@ export function StatusMenu({ task, projectId, onMove }: { task: any, projectId: 
        if (failure) toast.error(failure)
     }
     
+    setIsUpdating(false)
+  }
+
+  const handleDuplicate = async () => {
+    setIsUpdating(true)
+    const failure = await runMutation(async () => {
+      const res = await duplicateTask(task.id, projectId)
+      if (res.success && res.warning) toast.warning(res.warning)
+      else if (res.success) toast.success('Task duplicated')
+      return res
+    }, 'Could not duplicate the task')
+    if (failure) toast.error(failure)
     setIsUpdating(false)
   }
 
@@ -77,6 +90,12 @@ export function StatusMenu({ task, projectId, onMove }: { task: any, projectId: 
             className="text-red-600 focus:text-red-700 font-medium text-sm"
           >
             Mark Blocked
+          </DropdownMenuItem>
+          <DropdownMenuItem 
+            onClick={handleDuplicate}
+            className="text-sm font-medium"
+          >
+            Duplicate
           </DropdownMenuItem>
           <DropdownMenuItem 
             onClick={handleDelete}
