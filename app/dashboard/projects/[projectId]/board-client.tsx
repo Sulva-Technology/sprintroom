@@ -30,6 +30,9 @@ import { updateTask } from '@/app/actions/task-details'
 import { toDeadlineIso } from '@/lib/tasks/deadline'
 import { tasksToCsv, type TaskView } from '@/lib/tasks/views'
 import { runMutation } from '@/lib/tasks/mutation'
+import { actionableIds, setGroupSelected, summarizeBulk, toggleSelected } from '@/lib/tasks/selection'
+import { bulkAssignOwner, bulkDeleteTasks, bulkUpdateTasks } from '@/app/actions/bulk'
+import { BulkBar } from './views/bulk-bar'
 import { openPrerequisiteCounts, subtaskProgress, topLevelTasks, type DependencyEdge } from '@/lib/tasks/hierarchy'
 import { DEFAULT_BOARD_FILTERS, filterBoardTasks, planStatusMove, type BoardFilters } from '@/lib/tasks/board'
 
@@ -57,6 +60,7 @@ export function BoardClient({
   initialView = 'board',
   dependencies = [],
   externalStatus = {},
+  members = [],
 }: {
   project: any
   initialTasks: any[]
@@ -68,6 +72,7 @@ export function BoardClient({
   initialView?: TaskView
   dependencies?: DependencyEdge[]
   externalStatus?: Record<string, string>
+  members?: { id: string; name: string }[]
 }) {
   const tasks = useOfflineBoardTasks(project.id, initialTasks)
   const [optimisticTasks, applyPatch] = useOptimistic(tasks, (state: any[], change: { id: string; patch: Record<string, unknown> }) =>
@@ -91,6 +96,8 @@ export function BoardClient({
   }, [tasks])
   const labelsById = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels])
   const [showSubtasks, setShowSubtasks] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
   // Subtask progress and "waiting on" counts are derived from the live (optimistic) list, so
   // finishing a prerequisite updates the badge instantly instead of after a refetch.
   const decorated = useMemo(() => {
@@ -107,7 +114,22 @@ export function BoardClient({
   const scoped = showSubtasks ? decorated : topLevelTasks(decorated)
   const visible = filterBoardTasks(scoped, filters, { userId: currentUserId, todayKey })
   const dragging = draggingId ? optimisticTasks.find((t) => t.id === draggingId) : null
-  const viewProps = { tasks: visible, canEdit, todayKey, labelsById, onMove: moveTask, onOpen: setOpenTaskId }
+  const viewProps = {
+    tasks: visible,
+    canEdit,
+    todayKey,
+    labelsById,
+    onMove: moveTask,
+    onOpen: setOpenTaskId,
+    // Selection only exists for people who can edit, and only in the views that list rows.
+    selection: canEdit
+      ? {
+          selected,
+          onToggle: (id: string) => setSelected((s) => toggleSelected(s, id)),
+          onToggleMany: (ids: string[], checked: boolean) => setSelected((s) => setGroupSelected(s, ids, checked)),
+        }
+      : undefined,
+  }
 
   /** The one status-change path for drag and the card menu: optimistic, offline-aware. */
   function moveTask(task: any, target: string) {
@@ -132,6 +154,47 @@ export function BoardClient({
       const failure = await runMutation(() => updateTaskStatus(task.id, plan.status, { projectId: project.id }), 'Could not move the task')
       if (failure) toast.error(failure)
     })
+  }
+
+  const selectedIds = actionableIds(visible, selected)
+
+  /**
+   * One path for every bulk action: optimistic, never rejects, and reports what RLS actually allowed
+   * (a forbidden row is skipped silently by the database, so the count comes from the server).
+   */
+  function runBulk(verb: string, patch: Record<string, unknown> | null, call: () => Promise<{ success: boolean; changed?: number; error?: { message: string } }>) {
+    const ids = selectedIds
+    if (ids.length === 0) return
+    if (!navigator.onLine) {
+      toast.error('Bulk changes need a connection')
+      return
+    }
+    setBulkBusy(true)
+    startTransition(async () => {
+      if (patch) for (const id of ids) applyPatch({ id, patch })
+      let res: Awaited<ReturnType<typeof call>> | null = null
+      try {
+        res = await call()
+      } catch {
+        res = null
+      }
+      setBulkBusy(false)
+      if (!res || !res.success) {
+        toast.error(res && !res.success ? res.error?.message ?? 'Bulk update failed' : 'Bulk update failed. Nothing was saved.')
+        return
+      }
+      const summary = summarizeBulk(verb, ids.length, res.changed ?? 0)
+      if (summary.ok) toast.success(summary.message)
+      else toast.error(summary.message)
+      setSelected(new Set())
+    })
+  }
+
+  function bulkDelete() {
+    const n = selectedIds.length
+    if (n === 0) return
+    if (!window.confirm(`Delete ${n} task${n === 1 ? '' : 's'}? Their subtasks are deleted too. This cannot be undone.`)) return
+    runBulk('Deleted', null, () => bulkDeleteTasks(project.id, selectedIds))
   }
 
   /** Calendar drag-to-reschedule: same optimistic + offline-aware shape as moveTask. */
@@ -232,6 +295,18 @@ export function BoardClient({
           {view === 'list' && <ListView {...viewProps} />}
           {view === 'table' && <TableView {...viewProps} />}
           {view === 'calendar' && <CalendarView {...viewProps} onReschedule={rescheduleTask} />}
+          {canEdit && (view === 'list' || view === 'table') && selectedIds.length > 0 && (
+            <BulkBar
+              count={selectedIds.length}
+              members={members}
+              busy={bulkBusy}
+              onStatus={(status) => runBulk('Updated', { status }, () => bulkUpdateTasks(project.id, selectedIds, { status }))}
+              onPriority={(priority) => runBulk('Updated', { priority }, () => bulkUpdateTasks(project.id, selectedIds, { priority }))}
+              onAssign={(ownerId) => runBulk('Updated', { owner_id: ownerId }, () => bulkAssignOwner(project.id, selectedIds, ownerId))}
+              onDelete={bulkDelete}
+              onClear={() => setSelected(new Set())}
+            />
+          )}
         </div>
       )}
 

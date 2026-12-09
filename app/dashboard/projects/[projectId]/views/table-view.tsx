@@ -5,7 +5,8 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { PriorityBadge, type TaskPriority } from '@/components/common/priority-badge'
 import { cn } from '@/lib/utils'
 import { formatDueKey, isOverdue, nextSort, sortTasks, taskDueKey, type SortKey, type SortState } from '@/lib/tasks/views'
-import { LabelChips, OwnerAvatar, StatusSelect, TaskBadges, type ViewProps } from './shared'
+import { groupState } from '@/lib/tasks/selection'
+import { LabelChips, OwnerAvatar, SelectBox, StatusSelect, TaskBadges, type ViewProps } from './shared'
 
 const COLUMNS: { key: SortKey | null; label: string; className?: string }[] = [
   { key: 'title', label: 'Task', className: 'min-w-[220px]' },
@@ -17,7 +18,7 @@ const COLUMNS: { key: SortKey | null; label: string; className?: string }[] = [
 ]
 
 /** Sortable spreadsheet-style table. */
-export function TableView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen }: ViewProps) {
+export function TableView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen, selection }: ViewProps) {
   const [sort, setSort] = useState<SortState | null>(null)
   const rows = useMemo(() => (sort ? sortTasks(tasks, sort) : tasks), [tasks, sort])
 
@@ -30,6 +31,16 @@ export function TableView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border/60 bg-slate-50 text-left">
+            {selection && (
+              <th scope="col" className="w-8 px-3 py-2">
+                <SelectBox
+                  label="Select all tasks"
+                  checked={groupState(selection.selected, rows.map((r) => r.id)) === 'all'}
+                  indeterminate={groupState(selection.selected, rows.map((r) => r.id)) === 'some'}
+                  onChange={(checked) => selection.onToggleMany(rows.map((r) => r.id), checked)}
+                />
+              </th>
+            )}
             {COLUMNS.map((col) => {
               const active = col.key !== null && sort?.key === col.key
               const ariaSort = active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : col.key ? 'none' : undefined
@@ -58,6 +69,11 @@ export function TableView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen
             const overdue = isOverdue(task, todayKey)
             return (
               <tr key={task.id} className="cursor-pointer hover:bg-slate-50" onClick={() => onOpen(task.id)}>
+                {selection && (
+                  <td className="w-8 px-3 py-2">
+                    <SelectBox label={`Select ${task.title}`} checked={selection.selected.has(task.id)} onChange={() => selection.onToggle(task.id)} />
+                  </td>
+                )}
                 <td className={cn('px-3 py-2 font-medium', task.status === 'done' && 'text-slate-400 line-through')}>
                   <button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); onOpen(task.id) }}>
                     {task.title}

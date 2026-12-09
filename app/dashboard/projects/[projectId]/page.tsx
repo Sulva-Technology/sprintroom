@@ -81,6 +81,17 @@ export default async function ProjectBoardPage({
 
   const rawTasks = project.tasks || []
 
+  // Names for the bulk "Assign…" picker.
+  const memberIds = workspaceMembers.map((m: any) => m.user_id)
+  const { data: memberProfiles } = memberIds.length > 0
+    ? await supabase.from('profiles').select('id, full_name, email').in('id', memberIds)
+    : { data: [] }
+  const memberProfileById = new Map((memberProfiles ?? []).map((p: any) => [p.id, p]))
+  const members = memberIds.map((id: string) => {
+    const p: any = memberProfileById.get(id)
+    return { id, name: (p?.full_name || p?.email || 'Unknown member') as string }
+  })
+
   // Attach real owner profiles so the board can show who owns each task
   // (previously every assignee rendered as a generic "U" avatar).
   const ownerIds = Array.from(new Set(rawTasks.map((t: any) => t.owner_id).filter(Boolean)))
@@ -197,7 +208,7 @@ export default async function ProjectBoardPage({
       {/* Board */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden pb-4 snap-x">
          <ErrorBoundary>
-            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} initialView={initialView} dependencies={dependencies} externalStatus={externalStatus} />
+            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} initialView={initialView} dependencies={dependencies} externalStatus={externalStatus} members={members} />
          </ErrorBoundary>
       </div>
 

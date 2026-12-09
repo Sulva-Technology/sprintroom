@@ -5,10 +5,11 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { PriorityBadge, type TaskPriority } from '@/components/common/priority-badge'
 import { cn } from '@/lib/utils'
 import { formatDueKey, groupByStatus, isOverdue, taskDueKey } from '@/lib/tasks/views'
-import { LabelChips, OwnerAvatar, STATUS_DOT, STATUS_LABEL, StatusSelect, TaskBadges, type ViewProps } from './shared'
+import { groupState } from '@/lib/tasks/selection'
+import { LabelChips, OwnerAvatar, STATUS_DOT, STATUS_LABEL, SelectBox, StatusSelect, TaskBadges, type ViewProps } from './shared'
 
 /** ClickUp-style list: tasks grouped under collapsible status headers. */
-export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen }: ViewProps) {
+export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen, selection }: ViewProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const groups = groupByStatus(tasks).filter((g) => g.tasks.length > 0)
 
@@ -30,17 +31,27 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen 
         const isCollapsed = collapsed.has(status)
         return (
           <section key={status} aria-label={`${STATUS_LABEL[status] ?? status} tasks`}>
-            <button
-              type="button"
-              onClick={() => toggle(status)}
-              aria-expanded={!isCollapsed}
-              className="mb-1.5 flex items-center gap-2 text-sm font-bold text-slate-700"
-            >
-              {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              <span className={cn('h-2.5 w-2.5 rounded-full', STATUS_DOT[status] ?? 'bg-slate-400')} />
-              {STATUS_LABEL[status] ?? status}
-              <span className="font-medium text-slate-400">{rows.length}</span>
-            </button>
+            <div className="mb-1.5 flex items-center gap-2">
+              {selection && (
+                <SelectBox
+                  label={`Select all ${STATUS_LABEL[status] ?? status} tasks`}
+                  checked={groupState(selection.selected, rows.map((r) => r.id)) === 'all'}
+                  indeterminate={groupState(selection.selected, rows.map((r) => r.id)) === 'some'}
+                  onChange={(checked) => selection.onToggleMany(rows.map((r) => r.id), checked)}
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => toggle(status)}
+                aria-expanded={!isCollapsed}
+                className="flex items-center gap-2 text-sm font-bold text-slate-700"
+              >
+                {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                <span className={cn('h-2.5 w-2.5 rounded-full', STATUS_DOT[status] ?? 'bg-slate-400')} />
+                {STATUS_LABEL[status] ?? status}
+                <span className="font-medium text-slate-400">{rows.length}</span>
+              </button>
+            </div>
 
             {!isCollapsed && (
               <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-white">
@@ -53,6 +64,9 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen 
                       className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 hover:bg-slate-50"
                       onClick={() => onOpen(task.id)}
                     >
+                      {selection && (
+                        <SelectBox label={`Select ${task.title}`} checked={selection.selected.has(task.id)} onChange={() => selection.onToggle(task.id)} />
+                      )}
                       <StatusSelect task={task} canEdit={canEdit} onMove={onMove} />
                       <button
                         type="button"

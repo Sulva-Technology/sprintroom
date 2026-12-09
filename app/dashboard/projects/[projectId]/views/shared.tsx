@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { ListTree, Lock } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
@@ -9,7 +10,15 @@ import { TASK_STATUSES } from '@/lib/tasks/updatable-fields'
 export type ViewLabel = { id: string; name: string; color: string }
 
 /** What every view receives. Tasks arrive already filtered; status changes go through the board's single optimistic path. */
+export type Selection = {
+  selected: ReadonlySet<string>
+  onToggle: (id: string) => void
+  onToggleMany: (ids: string[], checked: boolean) => void
+}
+
 export type ViewProps = {
+  /** Present only when the viewer may edit: the views then render selection checkboxes. */
+  selection?: Selection
   tasks: any[]
   canEdit: boolean
   todayKey: string
@@ -117,5 +126,24 @@ export function TaskBadges({ task }: { task: any }) {
         </span>
       )}
     </span>
+  )
+}
+
+/** Native checkbox so "some selected" can be shown as indeterminate. Clicks never open the row. */
+export function SelectBox({ checked, indeterminate = false, onChange, label }: { checked: boolean; indeterminate?: boolean; onChange: (checked: boolean) => void; label: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate && !checked
+  }, [indeterminate, checked])
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      aria-label={label}
+      checked={checked}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => onChange(e.target.checked)}
+      className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
+    />
   )
 }
