@@ -11,7 +11,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { Plus } from 'lucide-react'
+import { Download, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CreateTaskDialog } from './create-task-dialog'
@@ -19,8 +19,17 @@ import { BoardColumn } from './board-column'
 import { TaskCard } from './task-card'
 import { MarkBlockedDialog } from './mark-blocked-dialog'
 import { BoardFilterBar } from './board-filters'
+import { ViewSwitcher } from './views/view-switcher'
+import { ListView } from './views/list-view'
+import { TableView } from './views/table-view'
+import { CalendarView } from './views/calendar-view'
+import { TaskDetailDrawer } from '@/components/tasks/task-detail-drawer'
 import { useOfflineBoardTasks } from '@/lib/offline/offline-tasks'
 import { updateTaskStatus } from '@/app/actions/tasks'
+import { updateTask } from '@/app/actions/task-details'
+import { toDeadlineIso } from '@/lib/tasks/deadline'
+import { tasksToCsv, type TaskView } from '@/lib/tasks/views'
+import { runMutation } from '@/lib/tasks/mutation'
 import { DEFAULT_BOARD_FILTERS, filterBoardTasks, planStatusMove, type BoardFilters } from '@/lib/tasks/board'
 
 const STATUSES = ['backlog', 'today', 'doing', 'blocked', 'review', 'done']
@@ -44,6 +53,7 @@ export function BoardClient({
   todayKey,
   cycles = [],
   labels = [],
+  initialView = 'board',
 }: {
   project: any
   initialTasks: any[]
@@ -52,11 +62,14 @@ export function BoardClient({
   todayKey: string
   cycles?: { id: string; name: string }[]
   labels?: Label[]
+  initialView?: TaskView
 }) {
   const tasks = useOfflineBoardTasks(project.id, initialTasks)
-  const [optimisticTasks, applyMove] = useOptimistic(tasks, (state: any[], move: { id: string; status: string }) =>
-    state.map((t) => (t.id === move.id ? { ...t, status: move.status } : t))
+  const [optimisticTasks, applyPatch] = useOptimistic(tasks, (state: any[], change: { id: string; patch: Record<string, unknown> }) =>
+    state.map((t) => (t.id === change.id ? { ...t, ...change.patch } : t))
   )
+  const [view, setView] = useState<TaskView>(initialView)
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
   const [filters, setFilters] = useState<BoardFilters>(DEFAULT_BOARD_FILTERS)
   const [blockingTaskId, setBlockingTaskId] = useState<string | null>(null)
@@ -74,6 +87,7 @@ export function BoardClient({
   const labelsById = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels])
   const visible = filterBoardTasks(optimisticTasks, filters, { userId: currentUserId, todayKey })
   const dragging = draggingId ? optimisticTasks.find((t) => t.id === draggingId) : null
+  const viewProps = { tasks: visible, canEdit, todayKey, labelsById, onMove: moveTask, onOpen: setOpenTaskId }
 
   /** The one status-change path for drag and the card menu: optimistic, offline-aware. */
   function moveTask(task: any, target: string) {
@@ -84,15 +98,54 @@ export function BoardClient({
       return
     }
     startTransition(async () => {
-      applyMove({ id: task.id, status: plan.status })
+      applyPatch({ id: task.id, patch: { status: plan.status } })
       if (!navigator.onLine) {
         const { addToSyncQueue } = await import('@/lib/offline/sync-queue')
         await addToSyncQueue('update_task_status', 'task', task.id, { status: plan.status }, task.workspace_id, project.id)
         return
       }
-      const res = await updateTaskStatus(task.id, plan.status, { projectId: project.id })
-      if (!res.success) toast.error(res.error?.message ?? 'Could not move the task')
+      const failure = await runMutation(() => updateTaskStatus(task.id, plan.status, { projectId: project.id }), 'Could not move the task')
+      if (failure) toast.error(failure)
     })
+  }
+
+  /** Calendar drag-to-reschedule: same optimistic + offline-aware shape as moveTask. */
+  function rescheduleTask(task: any, dayKey: string) {
+    const deadline = toDeadlineIso(dayKey)
+    if (!deadline) return
+    startTransition(async () => {
+      applyPatch({ id: task.id, patch: { deadline } })
+      if (!navigator.onLine) {
+        const { addToSyncQueue } = await import('@/lib/offline/sync-queue')
+        await addToSyncQueue('update_task', 'task', task.id, { deadline }, task.workspace_id, project.id)
+        return
+      }
+      const failure = await runMutation(() => updateTask(task.id, { deadline }, project.id), 'Could not reschedule the task')
+      if (failure) toast.error(failure)
+    })
+  }
+
+  /** Switching views keeps the URL shareable without a navigation (no server refetch). */
+  function changeView(next: TaskView) {
+    setView(next)
+    const url = new URL(window.location.href)
+    if (next === 'board') url.searchParams.delete('view')
+    else url.searchParams.set('view', next)
+    window.history.replaceState(null, '', url)
+  }
+
+  function exportCsv() {
+    const csv = tasksToCsv(visible, new Map(labels.map((l) => [l.id, l.name])))
+    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' })
+    const href = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    const slug = String(project.name ?? 'project').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'project'
+    a.href = href
+    a.download = `${slug}-tasks-${todayKey}.csv`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(href)
   }
 
   function onDragStart(e: DragStartEvent) {
@@ -124,6 +177,18 @@ export function BoardClient({
 
   return (
     <div className="h-full flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <ViewSwitcher view={view} onChange={changeView} />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={visible.length === 0} className="h-9 rounded-full">
+            <Download className="mr-1.5 h-4 w-4" />Export CSV
+          </Button>
+          {canEdit && (
+            <CreateTaskDialog projectId={project.id} trigger={<Button size="sm" className="rounded-full h-9 px-4 shadow-sm bg-primary text-primary-foreground focus-visible:ring-offset-2"><Plus className="w-4 h-4 mr-1.5" />New Task</Button>} />
+          )}
+        </div>
+      </div>
+
       <BoardFilterBar
         filters={filters}
         onChange={setFilters}
@@ -134,13 +199,17 @@ export function BoardClient({
         total={optimisticTasks.length}
       />
 
-      <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDraggingId(null)}>
+      {view !== 'board' && (
+        <div className="min-h-0 flex-1 overflow-y-auto px-1">
+          {view === 'list' && <ListView {...viewProps} />}
+          {view === 'table' && <TableView {...viewProps} />}
+          {view === 'calendar' && <CalendarView {...viewProps} onReschedule={rescheduleTask} />}
+        </div>
+      )}
+
+      {view === 'board' && (
+      <DndContext id={`board-${project.id}`} sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDraggingId(null)}>
         <div className="flex-1 flex gap-4 md:gap-6 px-1">
-          {canEdit && (
-            <div className="hidden absolute right-4 top-24 z-10 md:block">
-              <CreateTaskDialog projectId={project.id} trigger={<Button size="sm" className="rounded-full h-9 px-4 shadow-sm bg-primary text-primary-foreground focus-visible:ring-offset-2"><Plus className="w-4 h-4 mr-1.5" />New Task</Button>} />
-            </div>
-          )}
 
           {STATUSES.map((status) => {
             const colTasks = visible.filter((t) => t.status === status)
@@ -176,6 +245,18 @@ export function BoardClient({
           ) : null}
         </DragOverlay>
       </DndContext>
+      )}
+
+      {view !== 'board' && openTaskId && (
+        <TaskDetailDrawer
+          taskId={openTaskId}
+          projectId={project.id}
+          open
+          onOpenChange={(open) => {
+            if (!open) setOpenTaskId(null)
+          }}
+        />
+      )}
 
       {blockingTaskId && (
         <MarkBlockedDialog

@@ -12,9 +12,17 @@ import { canEditWorkspace, getWorkspaceRole } from '@/app/actions/roles'
 import { canEditProject, canDeleteProject } from '@/lib/projects/permissions'
 import { ProjectSettingsDialog } from './project-settings-dialog'
 import { dateKeyInTimeZone } from '@/lib/tasks/my-day'
+import { parseView } from '@/lib/tasks/views'
 
-export default async function ProjectBoardPage({ params }: { params: Promise<{ projectId: string }> }) {
+export default async function ProjectBoardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ projectId: string }>
+  searchParams: Promise<{ view?: string | string[] }>
+}) {
   const supabase = await createClient()
+  const initialView = parseView((await searchParams).view)
 
   let user = null;
   try {
@@ -175,7 +183,7 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ p
       {/* Board */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden pb-4 snap-x">
          <ErrorBoundary>
-            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} />
+            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} initialView={initialView} />
          </ErrorBoundary>
       </div>
 

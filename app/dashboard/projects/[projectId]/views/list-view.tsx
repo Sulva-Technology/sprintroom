@@ -1,0 +1,83 @@
+'use client'
+
+import { useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { PriorityBadge, type TaskPriority } from '@/components/common/priority-badge'
+import { cn } from '@/lib/utils'
+import { formatDueKey, groupByStatus, isOverdue, taskDueKey } from '@/lib/tasks/views'
+import { LabelChips, OwnerAvatar, STATUS_DOT, STATUS_LABEL, StatusSelect, type ViewProps } from './shared'
+
+/** ClickUp-style list: tasks grouped under collapsible status headers. */
+export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen }: ViewProps) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const groups = groupByStatus(tasks).filter((g) => g.tasks.length > 0)
+
+  if (groups.length === 0) {
+    return <p className="py-12 text-center text-sm font-medium text-slate-400">No tasks match these filters.</p>
+  }
+
+  const toggle = (status: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(status)) next.delete(status)
+      else next.add(status)
+      return next
+    })
+
+  return (
+    <div className="space-y-5 pb-6">
+      {groups.map(({ status, tasks: rows }) => {
+        const isCollapsed = collapsed.has(status)
+        return (
+          <section key={status} aria-label={`${STATUS_LABEL[status] ?? status} tasks`}>
+            <button
+              type="button"
+              onClick={() => toggle(status)}
+              aria-expanded={!isCollapsed}
+              className="mb-1.5 flex items-center gap-2 text-sm font-bold text-slate-700"
+            >
+              {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              <span className={cn('h-2.5 w-2.5 rounded-full', STATUS_DOT[status] ?? 'bg-slate-400')} />
+              {STATUS_LABEL[status] ?? status}
+              <span className="font-medium text-slate-400">{rows.length}</span>
+            </button>
+
+            {!isCollapsed && (
+              <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-white">
+                {rows.map((task) => {
+                  const due = taskDueKey(task)
+                  const overdue = isOverdue(task, todayKey)
+                  return (
+                    <li
+                      key={task.id}
+                      className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 hover:bg-slate-50"
+                      onClick={() => onOpen(task.id)}
+                    >
+                      <StatusSelect task={task} canEdit={canEdit} onMove={onMove} />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpen(task.id)
+                        }}
+                        className={cn('min-w-0 flex-1 truncate text-left text-sm font-medium', task.status === 'done' && 'text-slate-400 line-through')}
+                      >
+                        {task.title}
+                      </button>
+                      <LabelChips task={task} labelsById={labelsById} />
+                      <PriorityBadge priority={(task.priority ?? 'medium') as TaskPriority} />
+                      <span className={cn('w-14 text-right text-xs font-semibold', overdue ? 'text-red-600' : 'text-slate-500')}>
+                        {due ? formatDueKey(due) : '—'}
+                      </span>
+                      <OwnerAvatar task={task} />
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
