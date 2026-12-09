@@ -41,6 +41,7 @@ import { LabelPicker } from "@/components/tasks/label-picker";
 import { SubtasksSection } from "@/components/tasks/subtasks-section";
 import { DependenciesSection } from "@/components/tasks/dependencies-section";
 import { TimeSection } from "@/components/tasks/time-section";
+import { CustomFieldsSection } from "@/components/tasks/custom-fields-section";
 import { isTypingTarget, taskShortcutFor } from "@/lib/shortcuts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -386,6 +387,15 @@ export function TaskDetailDrawer({
               blockedBy={data.blockedBy ?? []}
               blocking={data.blocking ?? []}
               candidates={data.dependencyCandidates ?? []}
+              onChanged={fetchData}
+            />
+
+            <CustomFieldsSection
+              taskId={taskId}
+              projectId={projectId}
+              fields={data.customFields ?? []}
+              values={data.customValues ?? {}}
+              myRole={data.myRole ?? null}
               onChanged={fetchData}
             />
 

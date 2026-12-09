@@ -21,6 +21,8 @@ export async function getTaskDetails(taskId: string) {
     { data: activityLogs },
     { data: timeEntries },
     { data: authData },
+    { data: fieldRows },
+    { data: fieldValueRows },
   ] = await Promise.all([
     supabase.from('task_checklist_items').select('*').eq('task_id', taskId).order('created_at', { ascending: true }),
     supabase.from('task_comments').select('*').eq('task_id', taskId).order('created_at', { ascending: false }),
@@ -28,6 +30,8 @@ export async function getTaskDetails(taskId: string) {
     supabase.from('task_activity').select('*').eq('task_id', taskId).order('created_at', { ascending: false }),
     supabase.from('time_entries').select('id, user_id, minutes, entry_date, note, created_at').eq('task_id', taskId).order('entry_date', { ascending: false }).order('created_at', { ascending: false }),
     supabase.auth.getUser(),
+    supabase.from('custom_fields').select('id, name, field_type, options').eq('workspace_id', (task.projects as any)?.workspace_id).order('position', { ascending: true }).order('created_at', { ascending: true }),
+    supabase.from('task_custom_values').select('field_id, value').eq('task_id', taskId),
   ])
   const currentUserId = authData?.user?.id ?? null
 
@@ -106,6 +110,8 @@ export async function getTaskDetails(taskId: string) {
     focusSessions: focusSessions || [],
     timeEntries: (timeEntries || []).map((t: any) => ({ ...t, author: profileById.get(t.user_id) || null })),
     currentUserId,
+    customFields: (fieldRows || []).map((f: any) => ({ id: f.id, name: f.name, field_type: f.field_type, options: Array.isArray(f.options) ? f.options : [] })),
+    customValues: Object.fromEntries((fieldValueRows || []).map((v: any) => [v.field_id, v.value])),
     myRole: (memberRows || []).find((m: any) => m.user_id === currentUserId)?.role ?? null,
     activityLogs: (activityLogs || []).map((a: any) => ({ ...a, actor: profileById.get(a.user_id) || null })),
     cycles: cycleRows || [],
