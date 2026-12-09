@@ -1,5 +1,6 @@
 'use client'
 
+import { ListTree, Lock } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 import { labelStyle } from '@/lib/labels'
@@ -87,5 +88,34 @@ export function StatusSelect({ task, canEdit, onMove }: { task: any; canEdit: bo
         <option key={s} value={s}>{STATUS_LABEL[s]}</option>
       ))}
     </select>
+  )
+}
+
+/** Subtask progress and "waiting on" chips. Both come from fields BoardClient derives live from the task list. */
+export function TaskBadges({ task }: { task: any }) {
+  const total = task.subtask_total ?? 0
+  const waiting = task.status !== 'done' ? (task.open_prereqs ?? 0) : 0
+  if (total === 0 && waiting === 0) return null
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {total > 0 && (
+        <span
+          title={`${task.subtask_done} of ${total} subtasks done`}
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-600"
+        >
+          <ListTree className="h-3 w-3" />
+          {task.subtask_done}/{total}
+        </span>
+      )}
+      {waiting > 0 && (
+        <span
+          title={`Waiting on ${waiting} unfinished prerequisite${waiting === 1 ? '' : 's'}`}
+          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+        >
+          <Lock className="h-3 w-3" />
+          Waiting on {waiting}
+        </span>
+      )}
+    </span>
   )
 }

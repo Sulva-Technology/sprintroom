@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { PriorityBadge, type TaskPriority } from '@/components/common/priority-badge'
 import { cn } from '@/lib/utils'
 import { formatDueKey, isOverdue, nextSort, sortTasks, taskDueKey, type SortKey, type SortState } from '@/lib/tasks/views'
-import { LabelChips, OwnerAvatar, StatusSelect, type ViewProps } from './shared'
+import { LabelChips, OwnerAvatar, StatusSelect, TaskBadges, type ViewProps } from './shared'
 
 const COLUMNS: { key: SortKey | null; label: string; className?: string }[] = [
   { key: 'title', label: 'Task', className: 'min-w-[220px]' },
@@ -62,6 +62,7 @@ export function TableView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen
                   <button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); onOpen(task.id) }}>
                     {task.title}
                   </button>
+                  <span className="ml-2 align-middle"><TaskBadges task={task} /></span>
                 </td>
                 <td className="px-3 py-2"><StatusSelect task={task} canEdit={canEdit} onMove={onMove} /></td>
                 <td className="px-3 py-2"><PriorityBadge priority={(task.priority ?? 'medium') as TaskPriority} /></td>

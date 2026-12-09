@@ -34,6 +34,32 @@ jobs:
       - name: Build
         run: npm run build
         
+  migration-sql-tests:
+    name: Migrations build + SQL tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Builds the schema from supabase/migrations on plain Postgres (with small Supabase stand-ins)
+      # and runs __tests__/rls/sql/*.sql as real roles under RLS. `supabase db lint` below never starts
+      # a database, so it cannot catch a migration that fails to apply.
+      - name: Apply every migration and run SQL tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: bash scripts/db-smoke.sh
+
   supabase-migration-lint:
     name: Validate Supabase Migrations
     runs-on: ubuntu-latest

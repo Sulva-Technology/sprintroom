@@ -13,6 +13,9 @@ export function BoardFilterBar({
   labels,
   shown,
   total,
+  subtaskCount = 0,
+  showSubtasks = false,
+  onShowSubtasks,
 }: {
   filters: BoardFilters
   onChange: (f: BoardFilters) => void
@@ -21,6 +24,9 @@ export function BoardFilterBar({
   labels: { id: string; name: string }[]
   shown: number
   total: number
+  subtaskCount?: number
+  showSubtasks?: boolean
+  onShowSubtasks?: (show: boolean) => void
 }) {
   const set = (patch: Partial<BoardFilters>) => onChange({ ...filters, ...patch })
   const active = activeFilterCount(filters)
@@ -63,6 +69,12 @@ export function BoardFilterBar({
             <option key={l.id} value={l.id}>{l.name}</option>
           ))}
         </select>
+      )}
+      {subtaskCount > 0 && onShowSubtasks && (
+        <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-2 text-sm">
+          <input type="checkbox" checked={showSubtasks} onChange={(e) => onShowSubtasks(e.target.checked)} />
+          Show subtasks ({subtaskCount})
+        </label>
       )}
       {active > 0 && (
         <button onClick={() => onChange(DEFAULT_BOARD_FILTERS)} className="text-sm font-medium text-primary">

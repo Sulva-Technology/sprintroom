@@ -45,7 +45,7 @@ export default async function ProjectBoardPage({
     // Fetch project details
     const { data: fetchedProject, error: projectError } = await supabase
       .from('projects')
-      .select('*, tasks(id, title, description, status, owner_id, priority, deadline, blocked_reason, workspace_id, cycle_id, carry_over_count, task_labels(label_id))') // Optimized tasks selection
+      .select('*, tasks(id, title, description, status, owner_id, priority, deadline, blocked_reason, workspace_id, cycle_id, carry_over_count, parent_id, estimate_pomodoros, task_labels(label_id))') // Optimized tasks selection
       .eq('id', resolvedParams.projectId)
       .single();
 
@@ -88,6 +88,20 @@ export default async function ProjectBoardPage({
     ? await supabase.from('profiles').select('id, full_name, avatar_url').in('id', ownerIds)
     : { data: [] }
   const ownerById = new Map((ownerProfiles || []).map((p: any) => [p.id, p]))
+
+  // Dependency edges for this project's tasks, plus the status of any prerequisite that lives
+  // in another project (so "waiting on N" is right even for cross-project links).
+  const projectTaskIds = rawTasks.map((t: any) => t.id)
+  const { data: edgeRows } = projectTaskIds.length > 0
+    ? await supabase.from('task_dependencies').select('task_id, depends_on_id').in('task_id', projectTaskIds)
+    : { data: [] }
+  const dependencies = (edgeRows ?? []) as { task_id: string; depends_on_id: string }[]
+  const inProject = new Set(projectTaskIds)
+  const externalIds = Array.from(new Set(dependencies.map((e) => e.depends_on_id).filter((id) => !inProject.has(id))))
+  const { data: externalRows } = externalIds.length > 0
+    ? await supabase.from('tasks').select('id, status').in('id', externalIds)
+    : { data: [] }
+  const externalStatus = Object.fromEntries((externalRows ?? []).map((r: any) => [r.id, r.status as string]))
 
   const tasks = rawTasks.map((t: any) => ({
     ...t,
@@ -183,7 +197,7 @@ export default async function ProjectBoardPage({
       {/* Board */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden pb-4 snap-x">
          <ErrorBoundary>
-            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} initialView={initialView} />
+            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} initialView={initialView} dependencies={dependencies} externalStatus={externalStatus} />
          </ErrorBoundary>
       </div>
 

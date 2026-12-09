@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { labelStyle } from '@/lib/labels'
 import { StatusMenu } from './status-menu'
+import { TaskBadges } from './views/shared'
 import { TaskDetailDrawer } from '@/components/tasks/task-detail-drawer'
 import { startFocusSession } from '@/app/actions/focus'
 
@@ -88,6 +89,8 @@ export function TaskCard({
           {task.title}
         </h4>
         
+        <TaskBadges task={task} />
+
         {task.status === 'blocked' && task.blocked_reason && (
           <div className="mt-2 text-xs font-medium text-red-700 bg-red-50 border border-red-100 p-2 rounded-lg line-clamp-2 leading-relaxed">
             {task.blocked_reason}

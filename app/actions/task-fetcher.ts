@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { candidatePrerequisites, type DependencyEdge } from '@/lib/tasks/hierarchy'
 
 export async function getTaskDetails(taskId: string) {
   const supabase = await createClient()
@@ -42,6 +43,40 @@ export async function getTaskDetails(taskId: string) {
     supabase.from('task_labels').select('label_id').eq('task_id', taskId),
   ])
 
+  // Subtasks, dependencies and the tasks that could be added as a prerequisite.
+  const [
+    { data: subtaskRows },
+    { data: blockedByRows },
+    { data: blockingRows },
+    { data: projectTaskRows },
+    { data: parentRow },
+  ] = await Promise.all([
+    supabase.from('tasks').select('id, title, status').eq('parent_id', taskId).order('created_at', { ascending: true }),
+    supabase.from('task_dependencies').select('id, depends_on_id').eq('task_id', taskId),
+    supabase.from('task_dependencies').select('id, task_id').eq('depends_on_id', taskId),
+    supabase.from('tasks').select('id, title, status, parent_id').eq('project_id', task.project_id).neq('id', taskId).order('created_at', { ascending: false }).limit(300),
+    task.parent_id
+      ? supabase.from('tasks').select('id, title').eq('id', task.parent_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+
+  // Prerequisites / dependents may live in another project, so resolve them by id.
+  const relatedIds = Array.from(new Set([
+    ...(blockedByRows || []).map((r: any) => r.depends_on_id),
+    ...(blockingRows || []).map((r: any) => r.task_id),
+  ]))
+  const { data: relatedRows } = relatedIds.length > 0
+    ? await supabase.from('tasks').select('id, title, status').in('id', relatedIds)
+    : { data: [] }
+  const relatedById = new Map((relatedRows || []).map((r: any) => [r.id, r]))
+
+  // The loop check needs the edges among the candidates too (the DB re-checks authoritatively).
+  const candidatePool = projectTaskRows || []
+  const poolIds = [taskId, ...candidatePool.map((r: any) => r.id)]
+  const { data: graphRows } = await supabase.from('task_dependencies').select('task_id, depends_on_id').in('task_id', poolIds)
+  const dependencyCandidates = candidatePrerequisites(candidatePool, (graphRows || []) as DependencyEdge[], taskId)
+    .map((c: any) => ({ id: c.id, title: c.title, status: c.status }))
+
   // Resolve real names/avatars for everyone referenced (owner, members, comment
   // authors, activity actors) in one query. Previously these were never joined,
   // so the UI showed generic "Assigned"/"Member" placeholders.
@@ -67,6 +102,15 @@ export async function getTaskDetails(taskId: string) {
     cycles: cycleRows || [],
     labels: labelRows || [],
     labelIds: (taskLabelRows || []).map((r: any) => r.label_id),
+    parent: parentRow ? { id: (parentRow as any).id, title: (parentRow as any).title } : null,
+    subtasks: subtaskRows || [],
+    blockedBy: (blockedByRows || [])
+      .map((r: any) => ({ edgeId: r.id, task: relatedById.get(r.depends_on_id) }))
+      .filter((r: any) => r.task),
+    blocking: (blockingRows || [])
+      .map((r: any) => ({ edgeId: r.id, task: relatedById.get(r.task_id) }))
+      .filter((r: any) => r.task),
+    dependencyCandidates,
     members: (memberRows || []).map((m: any) => {
       const p = profileById.get(m.user_id)
       return {

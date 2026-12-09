@@ -30,6 +30,7 @@ import { updateTask } from '@/app/actions/task-details'
 import { toDeadlineIso } from '@/lib/tasks/deadline'
 import { tasksToCsv, type TaskView } from '@/lib/tasks/views'
 import { runMutation } from '@/lib/tasks/mutation'
+import { openPrerequisiteCounts, subtaskProgress, topLevelTasks, type DependencyEdge } from '@/lib/tasks/hierarchy'
 import { DEFAULT_BOARD_FILTERS, filterBoardTasks, planStatusMove, type BoardFilters } from '@/lib/tasks/board'
 
 const STATUSES = ['backlog', 'today', 'doing', 'blocked', 'review', 'done']
@@ -54,6 +55,8 @@ export function BoardClient({
   cycles = [],
   labels = [],
   initialView = 'board',
+  dependencies = [],
+  externalStatus = {},
 }: {
   project: any
   initialTasks: any[]
@@ -63,6 +66,8 @@ export function BoardClient({
   cycles?: { id: string; name: string }[]
   labels?: Label[]
   initialView?: TaskView
+  dependencies?: DependencyEdge[]
+  externalStatus?: Record<string, string>
 }) {
   const tasks = useOfflineBoardTasks(project.id, initialTasks)
   const [optimisticTasks, applyPatch] = useOptimistic(tasks, (state: any[], change: { id: string; patch: Record<string, unknown> }) =>
@@ -85,7 +90,22 @@ export function BoardClient({
     return Array.from(byId, ([id, name]) => ({ id, name }))
   }, [tasks])
   const labelsById = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels])
-  const visible = filterBoardTasks(optimisticTasks, filters, { userId: currentUserId, todayKey })
+  const [showSubtasks, setShowSubtasks] = useState(false)
+  // Subtask progress and "waiting on" counts are derived from the live (optimistic) list, so
+  // finishing a prerequisite updates the badge instantly instead of after a refetch.
+  const decorated = useMemo(() => {
+    const progress = subtaskProgress(optimisticTasks)
+    const waiting = openPrerequisiteCounts(optimisticTasks, dependencies, externalStatus)
+    return optimisticTasks.map((t) => ({
+      ...t,
+      subtask_done: progress.get(t.id)?.done ?? 0,
+      subtask_total: progress.get(t.id)?.total ?? 0,
+      open_prereqs: waiting.get(t.id) ?? 0,
+    }))
+  }, [optimisticTasks, dependencies, externalStatus])
+  const subtaskCount = decorated.filter((t) => t.parent_id).length
+  const scoped = showSubtasks ? decorated : topLevelTasks(decorated)
+  const visible = filterBoardTasks(scoped, filters, { userId: currentUserId, todayKey })
   const dragging = draggingId ? optimisticTasks.find((t) => t.id === draggingId) : null
   const viewProps = { tasks: visible, canEdit, todayKey, labelsById, onMove: moveTask, onOpen: setOpenTaskId }
 
@@ -96,6 +116,11 @@ export function BoardClient({
     if (plan.kind === 'needs-reason') {
       setBlockingTaskId(task.id)
       return
+    }
+    // Soft warning only: dependencies inform, they do not lock a task (people know their own context).
+    const waiting = decorated.find((t) => t.id === task.id)?.open_prereqs ?? 0
+    if (waiting > 0 && ['doing', 'review', 'done'].includes(plan.status)) {
+      toast.warning(`Still waiting on ${waiting} prerequisite${waiting === 1 ? '' : 's'} — moved anyway.`)
     }
     startTransition(async () => {
       applyPatch({ id: task.id, patch: { status: plan.status } })
@@ -196,7 +221,10 @@ export function BoardClient({
         cycles={cycles}
         labels={labels}
         shown={visible.length}
-        total={optimisticTasks.length}
+        total={scoped.length}
+        subtaskCount={subtaskCount}
+        showSubtasks={showSubtasks}
+        onShowSubtasks={setShowSubtasks}
       />
 
       {view !== 'board' && (

@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { PriorityBadge, type TaskPriority } from '@/components/common/priority-badge'
 import { cn } from '@/lib/utils'
 import { formatDueKey, groupByStatus, isOverdue, taskDueKey } from '@/lib/tasks/views'
-import { LabelChips, OwnerAvatar, STATUS_DOT, STATUS_LABEL, StatusSelect, type ViewProps } from './shared'
+import { LabelChips, OwnerAvatar, STATUS_DOT, STATUS_LABEL, StatusSelect, TaskBadges, type ViewProps } from './shared'
 
 /** ClickUp-style list: tasks grouped under collapsible status headers. */
 export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen }: ViewProps) {
@@ -64,6 +64,7 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen 
                       >
                         {task.title}
                       </button>
+                      <TaskBadges task={task} />
                       <LabelChips task={task} labelsById={labelsById} />
                       <PriorityBadge priority={(task.priority ?? 'medium') as TaskPriority} />
                       <span className={cn('w-14 text-right text-xs font-semibold', overdue ? 'text-red-600' : 'text-slate-500')}>

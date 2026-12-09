@@ -38,6 +38,8 @@ import { assignOwner } from "@/app/actions/tasks";
 import { StartFocusButton } from "@/components/focus/start-focus-button";
 import { TaskEditFields } from "@/components/tasks/task-edit-fields";
 import { LabelPicker } from "@/components/tasks/label-picker";
+import { SubtasksSection } from "@/components/tasks/subtasks-section";
+import { DependenciesSection } from "@/components/tasks/dependencies-section";
 import { isTypingTarget, taskShortcutFor } from "@/lib/shortcuts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -360,6 +362,23 @@ export function TaskDetailDrawer({
               workspaceId={data.task.workspace_id}
               labels={data.labels ?? []}
               labelIds={data.labelIds ?? []}
+              onChanged={fetchData}
+            />
+
+            <SubtasksSection
+              taskId={taskId}
+              projectId={projectId}
+              parent={data.parent ?? null}
+              subtasks={data.subtasks ?? []}
+              onChanged={fetchData}
+            />
+
+            <DependenciesSection
+              taskId={taskId}
+              projectId={projectId}
+              blockedBy={data.blockedBy ?? []}
+              blocking={data.blocking ?? []}
+              candidates={data.dependencyCandidates ?? []}
               onChanged={fetchData}
             />
 
