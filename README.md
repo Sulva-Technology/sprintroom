@@ -28,7 +28,6 @@ SprintRoom is a focused execution platform designed to help teams and individual
    Required keys:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `GEMINI_API_KEY` (for AI suggestions)
    - `NEXT_PUBLIC_SITE_URL`
 
 3. **Supabase Local Setup**

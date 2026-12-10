@@ -29,7 +29,7 @@ npx supabase secrets set CRON_SECRET=<random-long-string> NEXT_PUBLIC_VAPID_PUBL
 ```
 
 Vercel → Project → Settings → Environment Variables (Production and Preview). Set every key in `.env.example`:
-`NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY CRON_SECRET RESEND_API_KEY INVITE_EMAIL_FROM AUTH_EMAIL_FROM GEMINI_API_KEY NEXT_PUBLIC_VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT`.
+`NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY CRON_SECRET RESEND_API_KEY INVITE_EMAIL_FROM AUTH_EMAIL_FROM NEXT_PUBLIC_VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT`.
 Then redeploy.
 
 ## 3. Edge functions
@@ -92,3 +92,17 @@ Supabase → Authentication → URL Configuration: add `https://<DOMAIN>/auth/ca
 5. A assigns a task to B. It appears on B's Home without refresh.
 6. B starts and completes a focus session. A's Team page shows the activity.
 7. Create a recurring rule. Within an hour, a task is created.
+
+## Removed features and their data
+
+Finances (the `financial_entries` table from `0008_financial_tracker.sql`) and the AI features (task suggestions and
+finance insights) were removed from the app. Their **database objects were deliberately left in place**: applied
+migrations are immutable and dropping the table would destroy any entries people already recorded. If you are certain
+nothing in production needs that data, an operator can remove it by hand after exporting it:
+
+```sql
+-- IRREVERSIBLE. Export first (e.g. \copy public.financial_entries TO 'financial_entries.csv' CSV HEADER).
+DROP TABLE IF EXISTS public.financial_entries;
+```
+
+`GEMINI_API_KEY` is no longer read by the app and can be deleted from the environment.

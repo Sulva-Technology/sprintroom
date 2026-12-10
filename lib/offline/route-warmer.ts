@@ -17,7 +17,6 @@ export const CORE_APP_ROUTES = [
   '/dashboard/team',
   '/dashboard/rhythms',
   '/dashboard/settings',
-  '/dashboard/finances',
   '/dashboard/invites',
   '/team-pulse',
 ]

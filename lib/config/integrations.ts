@@ -8,7 +8,7 @@
  * startup (see instrumentation.ts) so the gap is visible in the logs.
  */
 
-export type IntegrationName = 'supabase-admin' | 'cron' | 'email' | 'ai' | 'web-push'
+export type IntegrationName = 'supabase-admin' | 'cron' | 'email' | 'web-push'
 
 type IntegrationCheck = {
   name: IntegrationName
@@ -33,11 +33,6 @@ const CHECKS: IntegrationCheck[] = [
     name: 'email',
     requires: ['RESEND_API_KEY', 'INVITE_EMAIL_FROM'],
     disables: 'workspace invite emails (invites are still created; the link must be shared manually)',
-  },
-  {
-    name: 'ai',
-    requires: ['GEMINI_API_KEY'],
-    disables: 'AI task suggestions and financial insights',
   },
   {
     name: 'web-push',

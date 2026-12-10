@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server'
 import { getRhythms, getWeeklyRhythmLogs } from '@/app/actions/rhythm'
 import { WeeklyPlannerGrid } from '@/components/dashboard/weekly-planner-grid'
 import { RhythmSettingsDialog } from '@/components/dashboard/rhythm-settings-dialog'
-import { AiSuggestionsPanel } from '@/components/dashboard/ai-suggestions-panel'
 import { CheckCircle2, ListChecks, Repeat2, Sun } from 'lucide-react'
 import { startOfWeek, endOfWeek, format } from 'date-fns'
 import { calculateWeeklyRhythmSummary } from '@/lib/weekly-rhythm'
@@ -45,7 +44,6 @@ export default async function RhythmsPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <AiSuggestionsPanel />
           <RhythmSettingsDialog />
         </div>
       </div>
@@ -112,7 +110,6 @@ export default async function RhythmsPage() {
             Create your first Weekly Rhythm — a set of recurring tasks that repeat every week. Start with habits like &quot;Code Review&quot; or &quot;Team Sync.&quot;
           </p>
           <div className="flex items-center gap-3">
-            <AiSuggestionsPanel showLabel />
             <RhythmSettingsDialog showLabel />
           </div>
         </div>

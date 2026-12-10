@@ -4,7 +4,6 @@ import {
   Users,
   Repeat2,
   Timer,
-  Wallet,
   Settings,
   MailPlus,
   Menu,
@@ -26,7 +25,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard/team', label: 'Team', icon: Users, mobile: true },
   { href: '/dashboard/rhythms', label: 'Rhythms', icon: Repeat2, mobile: false },
   { href: '/dashboard/focus', label: 'Focus', icon: Timer, mobile: false },
-  { href: '/dashboard/finances', label: 'Finances', icon: Wallet, mobile: false },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings, mobile: false },
 ]
 
