@@ -19,6 +19,9 @@ import { BoardColumn } from './board-column'
 import { TaskCard } from './task-card'
 import { MarkBlockedDialog } from './mark-blocked-dialog'
 import { BoardFilterBar } from './board-filters'
+import { SavedViewsMenu } from './saved-views-menu'
+import type { SavedViewRow } from '@/app/actions/saved-views'
+import { describeDropped, resolveViewConfig, type ViewConfig } from '@/lib/tasks/saved-views'
 import { ViewSwitcher } from './views/view-switcher'
 import { ListView } from './views/list-view'
 import { TableView } from './views/table-view'
@@ -61,6 +64,7 @@ export function BoardClient({
   dependencies = [],
   externalStatus = {},
   members = [],
+  savedViews = [],
 }: {
   project: any
   initialTasks: any[]
@@ -73,6 +77,7 @@ export function BoardClient({
   dependencies?: DependencyEdge[]
   externalStatus?: Record<string, string>
   members?: { id: string; name: string }[]
+  savedViews?: SavedViewRow[]
 }) {
   const tasks = useOfflineBoardTasks(project.id, initialTasks)
   const [optimisticTasks, applyPatch] = useOptimistic(tasks, (state: any[], change: { id: string; patch: Record<string, unknown> }) =>
@@ -96,6 +101,7 @@ export function BoardClient({
   }, [tasks])
   const labelsById = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels])
   const [showSubtasks, setShowSubtasks] = useState(false)
+  const [activeViewId, setActiveViewId] = useState<string | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   // Subtask progress and "waiting on" counts are derived from the live (optimistic) list, so
@@ -222,6 +228,22 @@ export function BoardClient({
     window.history.replaceState(null, '', url)
   }
 
+  /** Apply a stored view. Filters naming a person/cycle/label that no longer exists are reset, and the person is told. */
+  function applyView(row: SavedViewRow) {
+    const known = new Set([...owners.map((o) => o.id), ...members.map((m) => m.id)])
+    const { config, dropped } = resolveViewConfig(row.config, {
+      owners: Array.from(known, (id) => ({ id })),
+      cycles,
+      labels,
+    })
+    changeView(config.view)
+    setFilters(config.filters)
+    setShowSubtasks(config.showSubtasks)
+    setSelected(new Set())
+    const note = describeDropped(dropped)
+    if (note) toast.warning(note)
+  }
+
   function exportCsv() {
     const csv = tasksToCsv(visible, new Map(labels.map((l) => [l.id, l.name])))
     const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' })
@@ -266,7 +288,19 @@ export function BoardClient({
   return (
     <div className="h-full flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <ViewSwitcher view={view} onChange={changeView} />
+        <div className="flex flex-wrap items-center gap-3">
+          <ViewSwitcher view={view} onChange={changeView} />
+          <SavedViewsMenu
+            projectId={project.id}
+            views={savedViews}
+            currentUserId={currentUserId}
+            canEdit={canEdit}
+            current={{ view, filters, showSubtasks } satisfies ViewConfig}
+            activeId={activeViewId}
+            onActiveChange={setActiveViewId}
+            onApply={applyView}
+          />
+        </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={visible.length === 0} className="h-9 rounded-full">
             <Download className="mr-1.5 h-4 w-4" />Export CSV

@@ -138,6 +138,13 @@ export default async function ProjectBoardPage({
     .eq('workspace_id', project.workspace_id)
     .order('name')
 
+  // RLS returns my own views plus the ones teammates shared.
+  const { data: savedViews } = await supabase
+    .from('saved_views')
+    .select('id, name, shared, created_by, config')
+    .eq('project_id', project.id)
+    .order('name')
+
   const totalTasks = tasks.length
   const doneTasks = tasks.filter((t: any) => t.status === 'done').length
   const blockedTasks = tasks.filter((t: any) => t.status === 'blocked').length
@@ -208,7 +215,7 @@ export default async function ProjectBoardPage({
       {/* Board */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden pb-4 snap-x">
          <ErrorBoundary>
-            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} initialView={initialView} dependencies={dependencies} externalStatus={externalStatus} members={members} />
+            <BoardClient project={project} initialTasks={tasks} canEdit={canEdit} currentUserId={user.id} todayKey={todayKey} cycles={openCycles ?? []} labels={workspaceLabels ?? []} initialView={initialView} dependencies={dependencies} externalStatus={externalStatus} members={members} savedViews={savedViews ?? []} />
          </ErrorBoundary>
       </div>
 
