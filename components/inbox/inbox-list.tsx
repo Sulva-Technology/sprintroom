@@ -31,7 +31,7 @@ export function InboxList({ items }: { items: InboxItem[] }) {
   if (items.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Nothing here yet. Assignments, comments and blockers on your tasks will show up here.
+        Nothing here yet. Assignments, mentions, comments and blockers on your tasks will show up here.
       </p>
     )
   }

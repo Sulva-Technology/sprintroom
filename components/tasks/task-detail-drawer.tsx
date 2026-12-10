@@ -41,6 +41,8 @@ import { LabelPicker } from "@/components/tasks/label-picker";
 import { SubtasksSection } from "@/components/tasks/subtasks-section";
 import { DependenciesSection } from "@/components/tasks/dependencies-section";
 import { TimeSection } from "@/components/tasks/time-section";
+import { CommentsPanel } from "@/components/tasks/comments-panel";
+import { runMutation } from "@/lib/tasks/mutation";
 import { workedMinutes } from "@/lib/focus/actual";
 import { CustomFieldsSection } from "@/components/tasks/custom-fields-section";
 import { isTypingTarget, taskShortcutFor } from "@/lib/shortcuts";
@@ -81,9 +83,6 @@ export function TaskDetailDrawer({
   const [newItem, setNewItem] = useState("");
   const [addingItem, setAddingItem] = useState(false);
 
-  // Comment
-  const [newComment, setNewComment] = useState("");
-  const [addingComment, setAddingComment] = useState(false);
 
   // Description edit
   const [isEditingDesc, setIsEditingDesc] = useState(false);
@@ -206,30 +205,29 @@ export function TaskDetailDrawer({
     fetchData();
   };
 
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newComment.trim()) return;
-    setAddingComment(true);
-
+  /**
+   * Post a comment. Resolves to an error message, or null on success (the panel keeps what you typed on failure).
+   * Mentions arrive already converted to id tokens.
+   */
+  const submitComment = async (content: string): Promise<string | null> => {
     if (!navigator.onLine) {
       const { addToSyncQueue } = await import('@/lib/offline/sync-queue');
-      const tempId = crypto.randomUUID();
-      await addToSyncQueue('create_comment', 'comment', taskId, { content: newComment }, data.task.workspace_id, projectId);
-
-      // Optimistic update
+      await addToSyncQueue('create_comment', 'comment', taskId, { content }, data.task.workspace_id, projectId);
+      // Optimistic: show it greyed-out as "Sending…" until it syncs.
       setData((prev: any) => ({
         ...prev,
-        comments: [...prev.comments, { id: tempId, content: newComment, created_at: new Date().toISOString(), _isPending: true }]
+        comments: [
+          ...prev.comments,
+          { id: crypto.randomUUID(), content, created_at: new Date().toISOString(), user_id: prev.currentUserId, _isPending: true },
+        ],
       }));
-      setNewItem("");
-      setAddingComment(false);
-      return;
+      return null;
     }
 
-    await addComment(taskId, newComment, projectId);
-    setNewItem("");
-    setAddingComment(false);
+    const failure = await runMutation(() => addComment(taskId, content, projectId), 'Could not post the comment');
+    if (failure) return failure;
     fetchData();
+    return null;
   };
 
   const handleSaveDesc = async () => {
@@ -702,63 +700,12 @@ export function TaskDetailDrawer({
                 value="comments"
                 className="flex flex-col h-[400px] animate-in fade-in duration-300"
               >
-                <div className="flex-1 overflow-y-auto space-y-4 mb-4 pr-2">
-                  {data.comments.length === 0 ? (
-                    <div className="text-center py-8 h-full flex flex-col items-center justify-center">
-                      <p className="text-sm font-medium text-slate-500">
-                        No comments yet. Start the conversation.
-                      </p>
-                    </div>
-                  ) : (
-                    data.comments.map((comment: any) => (
-                      <div key={comment.id} className="flex gap-3">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0 mt-1">
-                          U
-                        </div>
-                        <div>
-                          <div className="flex items-baseline gap-2 mb-1">
-                            <span className="text-sm font-bold text-slate-900">
-                              Member
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400">
-                              {formatDistanceToNow(
-                                new Date(comment.created_at),
-                                { addSuffix: true },
-                              )}
-                            </span>
-                          </div>
-                          <p className="text-sm text-slate-700 bg-slate-50 border border-slate-100 p-3 rounded-2xl rounded-tl-none">
-                            {comment.content}
-                          </p>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <form
-                  onSubmit={handleAddComment}
-                  className="flex gap-2 shrink-0"
-                >
-                  <Textarea
-                    placeholder="Write a comment..."
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    disabled={addingComment}
-                    className="min-h-[44px] h-[44px] py-3 resize-none rounded-2xl shadow-sm border-slate-200 focus-visible:ring-primary/20"
-                  />
-                  <Button
-                    type="submit"
-                    disabled={addingComment || !newComment.trim()}
-                    className="h-[44px] px-6 rounded-2xl shadow-sm"
-                  >
-                    {addingComment ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      "Send"
-                    )}
-                  </Button>
-                </form>
+                <CommentsPanel
+                  comments={data.comments}
+                  members={data.members || []}
+                  currentUserId={data.currentUserId ?? null}
+                  onSubmit={submitComment}
+                />
               </TabsContent>
 
               {/* Activity Tab */}

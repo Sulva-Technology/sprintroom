@@ -1,5 +1,6 @@
 'use server'
 
+import { validateComment } from '@/lib/tasks/mentions'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { pickUpdatableTaskFields } from '@/lib/tasks/updatable-fields'
@@ -52,6 +53,9 @@ export async function deleteChecklistItem(id: string, projectId: string) {
 }
 
 export async function addComment(taskId: string, content: string, projectId: string) {
+  const checked = validateComment(typeof content === 'string' ? content : '')
+  if (!checked.ok) return { error: checked.error }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
@@ -61,16 +65,19 @@ export async function addComment(taskId: string, content: string, projectId: str
     .select('workspace_id, project_id')
     .eq('id', taskId)
     .single()
-  
+  // Without the task we would insert a comment with no workspace; RLS would refuse it with an opaque message.
+  if (!task) return { error: 'Task not found' }
+
+  // Mentions travel inside the content as tokens; the database trigger turns them into notifications for members.
   const { error } = await supabase.from('task_comments').insert({
     task_id: taskId,
-    workspace_id: task?.workspace_id,
-    project_id: task?.project_id || projectId,
+    workspace_id: task.workspace_id,
+    project_id: task.project_id || projectId,
     user_id: user.id,
-    content
+    content: checked.content,
   })
-  if (error) return { error: error.message }
-  
+  if (error) return { error: 'Could not post the comment' }
+
   revalidatePath(`/dashboard/projects/${projectId}`)
   return { success: true }
 }
