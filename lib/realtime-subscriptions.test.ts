@@ -54,8 +54,9 @@ describe('realtime subscription helpers', () => {
   })
 
   it('builds a user-scoped focus-session subscription', () => {
+    // '*' (not INSERT): pause/stop/complete/cancel elsewhere must reach this tab too.
     expect(getUserFocusSessionSubscription('user-456')).toEqual({
-      event: 'INSERT',
+      event: '*',
       schema: 'public',
       table: 'focus_sessions',
       filter: 'user_id=eq.user-456',

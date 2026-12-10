@@ -11,11 +11,14 @@ import { Loader2 } from 'lucide-react'
 export function CompleteFocusForm({ 
   sessionId, 
   finalDistractions = 0,
-  isAbandonedRecovery = false
+  isAbandonedRecovery = false,
+  actualSeconds = null,
 }: { 
   sessionId: string
   finalDistractions?: number
   isAbandonedRecovery?: boolean
+  /** Time worked when "End early" stopped the clock, so a late note cannot inflate it. */
+  actualSeconds?: number | null
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,9 +38,16 @@ export function CompleteFocusForm({
       return
     }
     
-    const res = await completeFocusSession(sessionId, progressNote, isMeaningful, finalDistractions)
-    if (res?.error) {
-      setError(res?.error)
+    try {
+      const res = await completeFocusSession(sessionId, progressNote, isMeaningful, finalDistractions, actualSeconds)
+      if (res?.error) {
+        setError(res.error)
+        setIsLoading(false)
+      }
+    } catch (e) {
+      // A successful completion redirects, which Next implements as a thrown redirect signal - let it through.
+      if (e && typeof e === 'object' && 'digest' in e && String((e as { digest?: unknown }).digest).startsWith('NEXT_REDIRECT')) throw e
+      setError('Could not save the session. Check your connection and try again.')
       setIsLoading(false)
     }
   }

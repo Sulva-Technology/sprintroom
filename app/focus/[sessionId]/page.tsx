@@ -118,6 +118,7 @@ export default async function FocusSessionPage({
           distractionsCount={session.distractions_count || 0}
           pausedAt={session.paused_at ?? null}
           totalPausedSeconds={session.total_paused_seconds ?? 0}
+          actualSeconds={session.actual_seconds ?? null}
         />
       </main>
     </div>

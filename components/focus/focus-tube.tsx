@@ -9,8 +9,11 @@ import { useFocusSound } from '@/hooks/use-focus-sound'
 import { useFocusNotifications } from '@/hooks/use-focus-notifications'
 import { useTicking } from '@/hooks/use-ticking'
 import { useDocumentPictureInPicture } from '@/hooks/use-document-picture-in-picture'
-import { incrementDistraction, cancelFocusSession, completeFocusSession, pauseFocusSession, resumeFocusSession } from '@/app/actions/focus'
+import { incrementDistraction, cancelFocusSession, completeFocusSession, pauseFocusSession, resumeFocusSession, stopFocusClock } from '@/app/actions/focus'
 import { addToSyncQueue } from '@/lib/offline/sync-queue'
+import { runMutation } from '@/lib/tasks/mutation'
+import { computeActualSeconds } from '@/lib/focus/actual'
+import { toast } from 'sonner'
 import { ExternalLink } from 'lucide-react'
 
 interface FocusTubeProps {
@@ -23,6 +26,20 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
   const [distractions, setDistractions] = useState<number>(initialSession?.distractions_count || 0)
   const [pausedAt, setPausedAt] = useState<string | null>(initialSession?.paused_at ?? null)
   const [bankedPausedSeconds, setBankedPausedSeconds] = useState<number>(initialSession?.total_paused_seconds ?? 0)
+  const [actualSeconds, setActualSeconds] = useState<number | null>(initialSession?.actual_seconds ?? null)
+
+  // The same session can change elsewhere (paused or stopped in another tab or on another device). The provider
+  // hands down the fresh row; follow it so every open copy of the timer shows the same truth. Adjusting state
+  // while rendering (keyed on the incoming values) is React's pattern for this, instead of an effect.
+  const incomingKey = `${initialSession?.paused_at ?? ''}|${initialSession?.total_paused_seconds ?? 0}|${initialSession?.actual_seconds ?? ''}|${initialSession?.distractions_count ?? 0}`
+  const [seenKey, setSeenKey] = useState(incomingKey)
+  if (incomingKey !== seenKey) {
+    setSeenKey(incomingKey)
+    setPausedAt(initialSession?.paused_at ?? null)
+    setBankedPausedSeconds(initialSession?.total_paused_seconds ?? 0)
+    setActualSeconds(initialSession?.actual_seconds ?? null)
+    setDistractions((prev) => Math.max(prev, initialSession?.distractions_count ?? 0))
+  }
 
   const { soundEnabled, toggleSound, playSound } = useFocusSound()
   const { notificationsEnabled, toggleNotifications, showNotification, isSupported: isNotifSupported } = useFocusNotifications()
@@ -41,7 +58,8 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
     durationMinutes: session?.duration_minutes || 25,
     status: session?.status || 'cancelled',
     pausedAt,
-    totalPausedSeconds: bankedPausedSeconds
+    totalPausedSeconds: bankedPausedSeconds,
+    actualSeconds,
   })
 
   const remainingMinutes = Math.ceil(remainingSeconds / 60); // Calculate remaining minutes
@@ -83,7 +101,11 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
       await addToSyncQueue('increment_distraction', 'focus_session', session.id, payload, session.workspace_id, session.project_id)
       return
     }
-    await incrementDistraction(session.id)
+    const failure = await runMutation(() => incrementDistraction(session.id), 'Could not record the distraction')
+    if (failure) {
+      setDistractions(prev => Math.max(0, prev - 1))
+      toast.error(failure)
+    }
   }
 
   const handleCancel = async () => {
@@ -100,24 +122,52 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
     setSession(null)
   }
 
-  const handleTogglePause = () => {
+  const handleTogglePause = async () => {
+    // Pause state lives on the server so it survives closing the tab; offline it cannot be kept honest.
+    if (!navigator.onLine) {
+      toast.error('Pausing needs a connection')
+      return
+    }
+    const wasPausedAt = pausedAt
+    const wasBanked = bankedPausedSeconds
     if (isPaused) {
       const added = pausedAt
         ? Math.max(0, Math.round((Date.now() - new Date(pausedAt).getTime()) / 1000))
         : 0
       setBankedPausedSeconds((prev) => prev + added)
       setPausedAt(null)
-      resumeFocusSession(session.id)
     } else {
       setPausedAt(new Date().toISOString())
-      pauseFocusSession(session.id)
+    }
+    const failure = await runMutation(
+      () => (wasPausedAt ? resumeFocusSession(session.id) : pauseFocusSession(session.id)),
+      wasPausedAt ? 'Could not resume the session' : 'Could not pause the session',
+    )
+    if (failure) {
+      // Restore exactly what the server still has, so the screen never disagrees with it.
+      setPausedAt(wasPausedAt)
+      setBankedPausedSeconds(wasBanked)
+      toast.error(failure)
     }
   }
 
-  const handleEndEarly = () => {
+  const handleEndEarly = async () => {
     hasPlayedComplete.current = true
     playSound('focus-complete')
-    setSession({ ...session, status: 'completed' })
+    // Fix the time worked right now (instant feedback), then persist it so closing the tab cannot change it.
+    setActualSeconds(
+      computeActualSeconds({
+        startedAt: session.started_at,
+        now: Date.now(),
+        plannedMinutes: session.duration_minutes || 25,
+        pausedAt,
+        totalPausedSeconds: bankedPausedSeconds,
+      }),
+    )
+    setPausedAt(null)
+    if (!navigator.onLine) return // the stop time rides along with the note when it is saved
+    const failure = await runMutation(() => stopFocusClock(session.id), 'Could not save the stop time')
+    if (failure) toast.warning('Stop time not saved yet. It will be recorded when you save your note.')
   }
 
   const handleComplete = async (note: string) => {
@@ -125,13 +175,21 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
     const isMeaningful = true
 
     if (!navigator.onLine) {
-      const payload = { note, meaningful: isMeaningful, distractions }
+      const payload = { note, meaningful: isMeaningful, distractions, actualSeconds }
       await addToSyncQueue('complete_focus_session', 'focus_session', session.id, payload, session.workspace_id, session.project_id)
       setSession(null)
       return
     }
 
-    await completeFocusSession(session.id, note, isMeaningful, distractions)
+    // A failure must not make the timer vanish: keep it open so the note can be saved again.
+    const failure = await runMutation(async () => {
+      const res = await completeFocusSession(session.id, note, isMeaningful, distractions, actualSeconds)
+      return res
+    }, 'Could not save the session. Your note is still here, try again.')
+    if (failure) {
+      toast.error(failure)
+      return
+    }
     setSession(null)
   }
 

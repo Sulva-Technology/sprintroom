@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { FocusTube } from './focus-tube'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { getUserFocusSessionSubscription } from '@/lib/realtime-subscriptions'
+import { decideFocusSync, type FocusChange } from '@/lib/focus/session-sync'
 
 interface FocusTubeProviderProps {
   initialSession: any
@@ -24,43 +25,81 @@ export function FocusTubeProvider({ initialSession, userId }: FocusTubeProviderP
     setActiveSession(initialSession?.status === 'active' ? initialSession : null)
   }
 
+  // Always read the current id through a ref so the long-lived subscription below never acts on a stale session.
+  const activeIdRef = useRef<string | null>(activeSession?.id ?? null)
   useEffect(() => {
-    const subscription = getUserFocusSessionSubscription(userId)
+    activeIdRef.current = activeSession?.id ?? null
+  }, [activeSession])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const normalize = (full: any) => ({
+      ...full,
+      task_title: full.tasks?.title || 'Scheduled Focus',
+      project_id: full.tasks?.project_id || null,
+      project_name: full.tasks?.projects?.name || 'No Project',
+      distractions_count: full.distractions_count || 0,
+    })
+
+    const load = async (id: string) => {
+      const { data: full } = await supabase
+        .from('focus_sessions')
+        .select('*, tasks(*, projects(*))')
+        .eq('id', id)
+        .single()
+      if (cancelled || !full) return
+      // Re-check: it may have ended between the change and this read.
+      if (full.status !== 'active') {
+        if (activeIdRef.current === full.id) setActiveSession(null)
+        return
+      }
+      setActiveSession(normalize(full))
+    }
+
+    // Reconcile with the database: after a laptop sleeps or the network drops, realtime events were missed,
+    // so on return ask what is actually running instead of trusting what was last shown.
+    const reconcile = async () => {
+      const { data: rows } = await supabase
+        .from('focus_sessions')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .order('started_at', { ascending: false })
+        .limit(1)
+      if (cancelled) return
+      const id = rows?.[0]?.id ?? null
+      if (!id) {
+        if (activeIdRef.current) setActiveSession(null)
+        return
+      }
+      await load(id)
+    }
 
     const channel = supabase
       .channel('focus_sessions_changes')
-      .on(
-        'postgres_changes',
-        subscription,
-        async (payload) => {
-          const nextSession = payload.new as { id?: string; status?: string } | null
-
-          // Verify it's an active session
-          if (nextSession?.status === 'active' && nextSession.id) {
-             // We need to fetch the full details including relations if needed by FocusTube
-             const { data: fullSession } = await supabase
-                .from('focus_sessions')
-                .select('*, tasks(*, projects(*))')
-                .eq('id', nextSession.id)
-                .single()
-               
-             if (fullSession) {
-               setActiveSession({
-                 ...fullSession,
-                 task_title: (fullSession.tasks as any)?.title || 'Scheduled Focus',
-                 project_id: (fullSession.tasks as any)?.project_id || null,
-                 project_name: (fullSession.tasks as any)?.projects?.name || 'No Project',
-                 distractions_count: fullSession.distractions_count || 0
-               })
-               // Optionally refresh the router to update Server Components
-               router.refresh()
-             }
-          }
+      .on('postgres_changes', getUserFocusSessionSubscription(userId), async (payload) => {
+        const decision = decideFocusSync(activeIdRef.current, payload as unknown as FocusChange)
+        if (decision.kind === 'clear') {
+          setActiveSession(null)
+          router.refresh()
+        } else if (decision.kind === 'load') {
+          await load(decision.id)
+          router.refresh()
         }
-      )
+      })
       .subscribe()
 
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void reconcile()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', reconcile)
+
     return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', reconcile)
       supabase.removeChannel(channel)
     }
   }, [router, supabase, userId])

@@ -29,7 +29,9 @@ export function getWorkspaceRealtimeSubscriptions(workspaceId?: string): Realtim
 
 export function getUserFocusSessionSubscription(userId: string): RealtimeSubscriptionConfig {
   return {
-    event: 'INSERT',
+    // Every change, not just INSERT: a session paused, stopped, completed or cancelled in another tab or on
+    // another device must update (or remove) the timer shown here.
+    event: '*',
     schema: 'public',
     table: 'focus_sessions',
     filter: `user_id=eq.${userId}`,

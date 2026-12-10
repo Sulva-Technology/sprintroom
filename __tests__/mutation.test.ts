@@ -27,4 +27,14 @@ describe('runMutation', () => {
   it('passes through a returned failure', async () => {
     await expect(runMutation(async () => ({ error: 'RLS denied' }))).resolves.toBe('RLS denied')
   })
+  it('lets a Next redirect through instead of reporting it as a failed save', async () => {
+    const redirect = Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;replace;/dashboard;307;' })
+    await expect(runMutation(async () => { throw redirect })).rejects.toBe(redirect)
+  })
+  it('lets notFound through too, but still swallows ordinary errors that merely have a digest', async () => {
+    const nf = Object.assign(new Error('x'), { digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
+    await expect(runMutation(async () => { throw nf })).rejects.toBe(nf)
+    const other = Object.assign(new Error('x'), { digest: '12345' })
+    await expect(runMutation(async () => { throw other }, 'fb')).resolves.toBe('fb')
+  })
 })

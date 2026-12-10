@@ -91,3 +91,58 @@ describe('useTicking', () => {
     expect(started).toHaveLength(before)
   })
 })
+
+describe('useTicking: audio-context lifecycle never throws into the page', () => {
+  /**
+   * Browser behaviour: a context created by the first click is still 'suspended' while resume() is pending; if the
+   * timer unmounts (navigating away) the context is closed and that pending resume() REJECTS with "AudioContext is
+   * closed.". The hook fired resume()/close() with `void`, so the rejection was unhandled - an uncaught exception
+   * in the console and in error monitoring on every quick navigation. Found by driving the timer in a real browser.
+   */
+  // Loosely typed base: FakeAudioContext declares resume/close as vi.fn mocks, and this subclass must replace them
+  // with plain functions (see below).
+  const LooseFakeAudioContext = FakeAudioContext as unknown as new () => Record<string, unknown>
+  class ClosingAudioContext extends LooseFakeAudioContext {
+    state = 'suspended'
+    // Plain functions, not vi.fn(): vi.fn records settled results by attaching handlers, which would mark these
+    // rejections as handled and hide exactly the bug under test.
+    resume = () => Promise.reject(new Error('AudioContext is closed.'))
+    close = () => Promise.reject(new Error('Cannot close a closed AudioContext.'))
+  }
+
+  it('REGRESSION: a rejected resume() or close() is swallowed, not an unhandled rejection', async () => {
+    ;(window as any).AudioContext = ClosingAudioContext
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      const { unmount } = renderHook((props: { elapsedSeconds: number; running: boolean }) => useTicking(props), {
+        initialProps: { elapsedSeconds: 1, running: true },
+      })
+      window.dispatchEvent(new Event('pointerdown')) // the first-click unlock
+      unmount() // closes the context while resume() is still pending
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
+  })
+
+  it('replaces a context that was closed (e.g. by a previous unmount) instead of using it', () => {
+    const created: FakeAudioContext[] = []
+    ;(window as any).AudioContext = class extends FakeAudioContext {
+      constructor() {
+        super()
+        created.push(this)
+      }
+    }
+    const { rerender } = renderHook((props: { elapsedSeconds: number; running: boolean }) => useTicking(props), {
+      initialProps: { elapsedSeconds: 1, running: true },
+    })
+    expect(created).toHaveLength(1)
+    created[0].state = 'closed'
+    rerender({ elapsedSeconds: 2, running: true })
+    expect(created).toHaveLength(2)
+    expect(started.length).toBeGreaterThan(0)
+  })
+})
+

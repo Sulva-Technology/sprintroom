@@ -2,12 +2,16 @@
 
 import { useState, useEffect, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import {
   incrementDistraction,
   cancelFocusSession,
   pauseFocusSession,
   resumeFocusSession,
+  stopFocusClock,
 } from "@/app/actions/focus";
+import { runMutation } from "@/lib/tasks/mutation";
+import { computeActualSeconds, secondsToMinutes } from "@/lib/focus/actual";
 import { CompleteFocusForm } from "./complete-focus-form";
 import { useFocusTimer } from "@/hooks/use-focus-timer";
 import { useFocusSound } from "@/hooks/use-focus-sound";
@@ -23,6 +27,7 @@ export function FocusTimer({
   distractionsCount,
   pausedAt: initialPausedAt = null,
   totalPausedSeconds: initialTotalPausedSeconds = 0,
+  actualSeconds: initialActualSeconds = null,
 }: {
   sessionId: string;
   startedAt: string;
@@ -30,9 +35,11 @@ export function FocusTimer({
   distractionsCount: number;
   pausedAt?: string | null;
   totalPausedSeconds?: number;
+  /** Set when "End early" already stopped the clock (survives closing and reopening the page). */
+  actualSeconds?: number | null;
 }) {
   const [distractions, setDistractions] = useState(distractionsCount);
-  const [endedEarly, setEndedEarly] = useState(false);
+  const [actualSeconds, setActualSeconds] = useState<number | null>(initialActualSeconds);
   const [isCancelling, setIsCancelling] = useState(false);
 
   // Local pause state, seeded from the server session and kept in sync optimistically.
@@ -58,9 +65,12 @@ export function FocusTimer({
     status: "active",
     pausedAt,
     totalPausedSeconds: bankedPausedSeconds,
+    actualSeconds,
   });
 
-  const isFinished = isComplete || endedEarly;
+  // A stopped clock (End early) reports itself complete, so there is a single source of truth for "finished".
+  const isFinished = isComplete;
+  const cutShort = actualSeconds !== null && actualSeconds < durationMinutes * 60;
 
   // A ticking clock while the session runs (master sound switch still wins).
   const { tickEnabled, toggleTick } = useTicking({
@@ -84,10 +94,21 @@ export function FocusTimer({
 
   const handleDistraction = async () => {
     setDistractions((prev) => prev + 1);
-    await incrementDistraction(sessionId);
+    const failure = await runMutation(() => incrementDistraction(sessionId), "Could not record the distraction");
+    if (failure) {
+      setDistractions((prev) => Math.max(0, prev - 1));
+      toast.error(failure);
+    }
   };
 
   const handleTogglePause = () => {
+    // Pause state lives on the server so it survives closing the page; offline it cannot be kept honest.
+    if (!navigator.onLine) {
+      toast.error("Pausing needs a connection");
+      return;
+    }
+    const wasPausedAt = pausedAt;
+    const wasBanked = bankedPausedSeconds;
     if (isPaused) {
       // Resume: bank the elapsed pause locally, then persist.
       const added = pausedAt
@@ -95,21 +116,34 @@ export function FocusTimer({
         : 0;
       setBankedPausedSeconds((prev) => prev + added);
       setPausedAt(null);
-      startPauseTransition(() => {
-        resumeFocusSession(sessionId);
-      });
     } else {
       setPausedAt(new Date().toISOString());
-      startPauseTransition(() => {
-        pauseFocusSession(sessionId);
-      });
     }
+    startPauseTransition(async () => {
+      const failure = await runMutation(
+        () => (wasPausedAt ? resumeFocusSession(sessionId) : pauseFocusSession(sessionId)),
+        wasPausedAt ? "Could not resume the session" : "Could not pause the session",
+      );
+      if (failure) {
+        // Put the clock back exactly as it was so the screen never disagrees with the server.
+        setPausedAt(wasPausedAt);
+        setBankedPausedSeconds(wasBanked);
+        toast.error(failure);
+      }
+    });
   };
 
-  const handleEndEarly = () => {
+  const handleEndEarly = async () => {
     hasPlayedComplete.current = true;
     playSound("focus-complete");
-    setEndedEarly(true);
+    // Fix the time worked right now, locally for instant feedback...
+    setActualSeconds(
+      computeActualSeconds({ startedAt, now: Date.now(), plannedMinutes: durationMinutes, pausedAt, totalPausedSeconds: bankedPausedSeconds }),
+    );
+    setPausedAt(null);
+    // ...and on the server so closing the tab before writing the note cannot change it.
+    const failure = await runMutation(() => stopFocusClock(sessionId), "Could not save the stop time");
+    if (failure) toast.warning("Stop time not saved yet. It will be recorded when you save your note.");
   };
 
   const handleCancel = async () => {
@@ -128,13 +162,14 @@ export function FocusTimer({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Focus Complete</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">{cutShort ? "Session stopped" : "Focus Complete"}</h2>
           <p className="text-slate-500 mt-2 font-medium">
+            {cutShort && actualSeconds !== null ? `You worked ${secondsToMinutes(actualSeconds)} min. ` : ""}
             Capture your progress to finish the session.
           </p>
         </div>
 
-        <CompleteFocusForm sessionId={sessionId} finalDistractions={distractions} />
+        <CompleteFocusForm sessionId={sessionId} finalDistractions={distractions} actualSeconds={actualSeconds} />
       </div>
     );
   }

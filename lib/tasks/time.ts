@@ -1,5 +1,7 @@
 /** Time tracking: parsing what people type, formatting minutes, and rolling logged time up against an estimate. */
 
+import { workedMinutes } from '@/lib/focus/actual'
+
 export const MAX_ENTRY_MINUTES = 24 * 60
 export const POMODORO_MINUTES = 25
 
@@ -41,7 +43,7 @@ export function formatDuration(minutes: number): string {
 }
 
 export type TimeEntry = { id: string; user_id: string; minutes: number; entry_date: string; note: string | null; created_at: string }
-export type FocusSessionLite = { status: string; duration_minutes: number | null }
+export type FocusSessionLite = { status: string; duration_minutes: number | null; actual_seconds?: number | null }
 
 export type TimeTotals = {
   manualMinutes: number
@@ -60,12 +62,13 @@ export type TimeTotals = {
 /**
  * Manual entries and focus sessions are separate sources and are added, never merged:
  * a focus session is time the app measured, a manual entry is time the person says
- * they spent elsewhere. Only COMPLETED focus sessions count - active, abandoned,
+ * they spent elsewhere. Focus time is the minutes actually worked (a session ended after 2 of 25 minutes is 2).
+ * Only COMPLETED focus sessions count - active, abandoned,
  * cancelled and pending ones were not finished work.
  */
 export function timeTotals(entries: Pick<TimeEntry, 'minutes'>[], sessions: FocusSessionLite[], estimatePomodoros: number | null | undefined): TimeTotals {
   const manualMinutes = entries.reduce((sum, e) => sum + (Number.isFinite(e.minutes) ? e.minutes : 0), 0)
-  const focusMinutes = sessions.reduce((sum, s) => sum + (s.status === 'completed' ? s.duration_minutes ?? 0 : 0), 0)
+  const focusMinutes = sessions.reduce((sum, s) => sum + workedMinutes(s), 0)
   const totalMinutes = manualMinutes + focusMinutes
   const estimateMinutes = Math.max(0, estimatePomodoros ?? 0) * POMODORO_MINUTES
 

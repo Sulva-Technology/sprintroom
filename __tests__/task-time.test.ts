@@ -30,6 +30,11 @@ describe('timeTotals', () => {
     expect(t).toMatchObject({ manualMinutes: 45, focusMinutes: 25, totalMinutes: 70, state: 'none', percent: null })
   })
 
+  it('counts the minutes actually worked, not the planned length, when a session ended early', () => {
+    const t = timeTotals([], [{ status: 'completed', duration_minutes: 25, actual_seconds: 120 }, { status: 'completed', duration_minutes: 25, actual_seconds: null }], 0)
+    expect(t.focusMinutes).toBe(2 + 25) // the measured one is 2m; an older unmeasured row falls back to its planned 25m
+  })
+
   it('tolerates a null duration on a session', () => {
     expect(timeTotals([], [{ status: 'completed', duration_minutes: null }], 1).focusMinutes).toBe(0)
   })

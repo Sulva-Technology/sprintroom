@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { workedMinutes } from '@/lib/focus/actual'
 import { redirect } from 'next/navigation'
 import { Timer, CheckCircle2, XCircle, AlertTriangle, Coffee, ArrowRight, Zap, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -40,7 +41,8 @@ export default async function FocusSessionsPage() {
 
   // Compute stats
   const completedSessions = sessions?.filter(s => s.status === 'completed') || []
-  const totalMinutes = completedSessions.reduce((acc, s) => acc + (s.duration_minutes || 0), 0)
+  // Minutes actually worked, not minutes planned: a session ended after 2 of 25 minutes is 2.
+  const totalMinutes = completedSessions.reduce((acc, s) => acc + workedMinutes(s), 0)
   const hours = Math.floor(totalMinutes / 60)
   const mins = totalMinutes % 60
 
@@ -135,7 +137,7 @@ export default async function FocusSessionsPage() {
                         <span>•</span>
                         <span>{formatDistanceToNow(new Date(session.started_at), { addSuffix: true })}</span>
                         <span>•</span>
-                        <span>{session.duration_minutes}m duration</span>
+                        <span>{session.status === 'completed' ? `${workedMinutes(session)}m of ${session.duration_minutes}m` : `${session.duration_minutes}m planned`}</span>
                       </div>
                     </div>
                   </div>

@@ -25,7 +25,16 @@ export async function runMutation(
 ): Promise<string | null> {
   try {
     return mutationError(await run(), fallback)
-  } catch {
+  } catch (error) {
+    // redirect() / notFound() signal navigation by throwing; that is the framework doing its job, not a failure to
+    // report. Swallowing it would show an error toast on a save that succeeded.
+    if (isNextControlFlow(error)) throw error
     return fallback
   }
+}
+
+function isNextControlFlow(error: unknown): boolean {
+  if (!error || typeof error !== 'object' || !('digest' in error)) return false
+  const digest = String((error as { digest?: unknown }).digest)
+  return digest.startsWith('NEXT_REDIRECT') || digest.startsWith('NEXT_HTTP_ERROR_FALLBACK') || digest === 'NEXT_NOT_FOUND'
 }

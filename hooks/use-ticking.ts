@@ -53,6 +53,9 @@ export function useTicking({ elapsedSeconds, running }: { elapsedSeconds: number
 
   const ensureContext = useCallback((): AudioContext | null => {
     if (typeof window === 'undefined') return null
+    // A closed context can never be reused (resume/createOscillator throw), e.g. after a previous unmount closed
+    // it: drop it and make a fresh one.
+    if (ctxRef.current?.state === 'closed') ctxRef.current = null
     if (!ctxRef.current) {
       const Ctor =
         (window as unknown as { AudioContext?: AudioContextCtor }).AudioContext ??
@@ -60,7 +63,9 @@ export function useTicking({ elapsedSeconds, running }: { elapsedSeconds: number
       if (!Ctor) return null
       ctxRef.current = new Ctor()
     }
-    if (ctxRef.current.state === 'suspended') void ctxRef.current.resume()
+    // resume() rejects ("AudioContext is closed.") if the page unmounts while it is pending. Ticking is a nicety:
+    // swallow it rather than raise an uncaught exception.
+    if (ctxRef.current.state === 'suspended') ctxRef.current.resume().catch(() => {})
     return ctxRef.current
   }, [])
 
@@ -90,7 +95,7 @@ export function useTicking({ elapsedSeconds, running }: { elapsedSeconds: number
 
   useEffect(() => {
     return () => {
-      void ctxRef.current?.close()
+      ctxRef.current?.close().catch(() => {})
       ctxRef.current = null
     }
   }, [])

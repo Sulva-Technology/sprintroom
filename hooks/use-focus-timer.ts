@@ -10,6 +10,11 @@ interface UseFocusTimerProps {
   pausedAt?: string | Date | null
   /** Accumulated paused time (seconds) already banked from earlier pauses. */
   totalPausedSeconds?: number
+  /**
+   * Set once "End early" has stopped the clock. The session is still 'active' on the server until the note is
+   * saved, but its time is fixed: the clock shows finished and does not keep running if the page is reopened.
+   */
+  actualSeconds?: number | null
 }
 
 /**
@@ -26,16 +31,22 @@ export function computeFocusTimer({
   status,
   pausedAt = null,
   totalPausedSeconds = 0,
+  actualSeconds = null,
 }: UseFocusTimerProps & { now: number }) {
   const durationSeconds = durationMinutes * 60
-  const isPaused = Boolean(pausedAt) && status === 'active'
+  const stopped = actualSeconds !== null && actualSeconds !== undefined && status === 'active'
+  const isPaused = Boolean(pausedAt) && status === 'active' && !stopped
   const clockKnown = now > 0
 
   let elapsedSeconds = 0
   let remainingSeconds = durationSeconds
   let isComplete = false
 
-  if (startedAt && status === 'active' && clockKnown) {
+  if (stopped) {
+    elapsedSeconds = Math.min(durationSeconds, Math.max(0, actualSeconds as number))
+    remainingSeconds = durationSeconds - elapsedSeconds
+    isComplete = true
+  } else if (startedAt && status === 'active' && clockKnown) {
     const startTimeMs = new Date(startedAt).getTime()
     // Freeze the clock at the moment the pause started.
     const effectiveNow = isPaused ? new Date(pausedAt as string | Date).getTime() : now
@@ -74,8 +85,9 @@ export function useFocusTimer(props: UseFocusTimerProps) {
   // produce identical markup; the real clock starts right after mount.
   const [now, setNow] = useState(0)
 
+  const stopped = props.actualSeconds !== null && props.actualSeconds !== undefined
   const isPaused = Boolean(props.pausedAt) && props.status === 'active'
-  const running = props.status === 'active' && !isPaused
+  const running = props.status === 'active' && !isPaused && !stopped
 
   useEffect(() => {
     // Seed the clock once after mount (also while paused, so the frozen time shows).

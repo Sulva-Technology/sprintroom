@@ -41,6 +41,7 @@ import { LabelPicker } from "@/components/tasks/label-picker";
 import { SubtasksSection } from "@/components/tasks/subtasks-section";
 import { DependenciesSection } from "@/components/tasks/dependencies-section";
 import { TimeSection } from "@/components/tasks/time-section";
+import { workedMinutes } from "@/lib/focus/actual";
 import { CustomFieldsSection } from "@/components/tasks/custom-fields-section";
 import { isTypingTarget, taskShortcutFor } from "@/lib/shortcuts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -672,7 +673,7 @@ export function TaskDetailDrawer({
                               {session.status}
                             </span>
                             <span className="text-xs font-semibold text-slate-400">
-                              {session.duration_minutes}m •{" "}
+                              {session.status === "completed" ? `${workedMinutes(session)}m of ${session.duration_minutes}m` : `${session.duration_minutes}m`} •{" "}
                               {formatDistanceToNow(
                                 new Date(session.created_at),
                                 { addSuffix: true },

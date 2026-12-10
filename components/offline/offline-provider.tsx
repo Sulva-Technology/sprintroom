@@ -100,7 +100,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         // Use the non-redirecting core so background sync doesn't navigate the
         // user away, and so a retry can't double-count the pomodoro.
         const { completeFocusSessionCore } = await import('@/app/actions/focus')
-        const res = await completeFocusSessionCore(entity_id, payload.note, payload.meaningful, payload.distractions)
+        const res = await completeFocusSessionCore(entity_id, payload.note, payload.meaningful, payload.distractions, payload.actualSeconds ?? null)
         if (!res.success) throw new Error(res.error || 'Complete failed')
         break;
       }

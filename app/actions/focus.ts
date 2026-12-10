@@ -5,14 +5,16 @@ import { getActiveWorkspaceId } from '@/app/actions/workspaces'
 import { pickActiveWorkspaceId, resolveActiveWorkspaceId } from '@/lib/workspace/active-workspace'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { STALE_SESSION_MS, computeActualSeconds, resolveActualSeconds } from '@/lib/focus/actual'
 
 export async function getActiveFocusSession() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  // Clean up any stale sessions (older than 3 hours since start for a normal 25m session)
-  const staleThreshold = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
+  // Only a session left running for a whole day is abandoned. Closing the laptop mid-session (or finishing
+  // and walking away) must still be recoverable the next morning, with its note, not silently discarded.
+  const staleThreshold = new Date(Date.now() - STALE_SESSION_MS).toISOString()
 
   const { data: staleSessions } = await supabase
     .from('focus_sessions')
@@ -105,11 +107,12 @@ export async function pauseFocusSession(sessionId: string) {
 
   const { data: session } = await supabase
     .from('focus_sessions')
-    .select('status, paused_at')
+    .select('status, paused_at, actual_seconds')
     .eq('id', sessionId)
+    .eq('user_id', user.id)
     .single()
 
-  if (!session || session.status !== 'active' || session.paused_at) {
+  if (!session || session.status !== 'active' || session.paused_at || session.actual_seconds !== null) {
     return { success: false, error: 'Session is not running' }
   }
 
@@ -131,6 +134,7 @@ export async function resumeFocusSession(sessionId: string) {
     .from('focus_sessions')
     .select('status, paused_at, total_paused_seconds')
     .eq('id', sessionId)
+    .eq('user_id', user.id)
     .single()
 
   if (!session || !session.paused_at) {
@@ -230,11 +234,54 @@ export async function cancelFocusSession(sessionId: string) {
 }
 
 /**
+ * "End early": stop the clock NOW and remember when, so the time worked is fixed even if the tab is closed
+ * before the note is written. The session stays 'active' until it is completed with a note. Idempotent: a second
+ * call keeps the first stop time.
+ */
+export async function stopFocusClock(sessionId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false as const, error: 'Not authenticated' }
+
+  const { data: session } = await supabase
+    .from('focus_sessions')
+    .select('status, started_at, duration_minutes, paused_at, total_paused_seconds, actual_seconds')
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (!session) return { success: false as const, error: 'Focus session not found' }
+  if (session.status !== 'active') return { success: false as const, error: 'Session is not running' }
+  if (session.actual_seconds !== null) return { success: true as const, actualSeconds: session.actual_seconds as number }
+
+  const actualSeconds = computeActualSeconds({
+    startedAt: session.started_at,
+    now: Date.now(),
+    plannedMinutes: session.duration_minutes,
+    pausedAt: session.paused_at,
+    totalPausedSeconds: session.total_paused_seconds,
+  })
+
+  // Only the first stop wins (actual_seconds IS NULL), and zero matched rows must not read as success.
+  const { data: updated, error } = await supabase
+    .from('focus_sessions')
+    .update({ actual_seconds: actualSeconds, paused_at: null })
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .is('actual_seconds', null)
+    .select('id')
+  if (error) return { success: false as const, error: 'Could not stop the session' }
+  if (!updated || updated.length === 0) return { success: false as const, error: 'Could not stop the session' }
+
+  return { success: true as const, actualSeconds }
+}
+
+/**
  * Core completion logic. Idempotent (a second call on an already-completed
  * session is a no-op) and never redirects, so it is safe to call from the
  * offline sync engine as well as from redirecting form actions.
  */
-export async function completeFocusSessionCore(sessionId: string, progressNote: string, isMeaningful: boolean, distractions: number) {
+export async function completeFocusSessionCore(sessionId: string, progressNote: string, isMeaningful: boolean, distractions: number, actualSecondsHint?: number | null) {
   const supabase = await createClient()
 
   const { data: session } = await supabase.from('focus_sessions').select('*, tasks(*)').eq('id', sessionId).single()
@@ -248,13 +295,31 @@ export async function completeFocusSessionCore(sessionId: string, progressNote: 
     return { success: true, projectId }
   }
 
-  await supabase.from('focus_sessions').update({
+  // Time actually worked: the stop time if "End early" recorded one, else the server's own clock. A client hint can
+  // only lower it (stopped at 2 minutes, wrote the note later), never raise it.
+  const serverSeconds = session.actual_seconds ?? computeActualSeconds({
+    startedAt: session.started_at,
+    now: Date.now(),
+    plannedMinutes: session.duration_minutes,
+    pausedAt: session.paused_at,
+    totalPausedSeconds: session.total_paused_seconds,
+  })
+  const actualSeconds = session.actual_seconds ?? resolveActualSeconds(serverSeconds, actualSecondsHint)
+
+  // The completion must be checked: a refused UPDATE matches zero rows without an error, and reporting
+  // success then would tell the user a session was saved (and the offline queue to drop it) when it was not.
+  const { data: completed, error: completeError } = await supabase.from('focus_sessions').update({
     status: 'completed',
     ended_at: new Date().toISOString(),
     progress_note: progressNote,
     is_meaningful: isMeaningful,
-    distractions_count: distractions
-  }).eq('id', sessionId)
+    distractions_count: distractions,
+    actual_seconds: actualSeconds,
+    paused_at: null,
+  }).eq('id', sessionId).select('id')
+  if (completeError || !completed || completed.length === 0) {
+    return { success: false, error: 'Could not save the session', projectId }
+  }
 
   // Move a freshly-started task into "doing". NOTE: completed_pomodoros is
   // incremented by the DB trigger process_focus_session_completion (migration
@@ -278,8 +343,8 @@ export async function completeFocusSessionCore(sessionId: string, progressNote: 
   return { success: true, projectId }
 }
 
-export async function completeFocusSession(sessionId: string, progressNote: string, isMeaningful: boolean, distractions: number) {
-  const result = await completeFocusSessionCore(sessionId, progressNote, isMeaningful, distractions)
+export async function completeFocusSession(sessionId: string, progressNote: string, isMeaningful: boolean, distractions: number, actualSecondsHint?: number | null) {
+  const result = await completeFocusSessionCore(sessionId, progressNote, isMeaningful, distractions, actualSecondsHint)
   if (!result.success) return { error: result.error }
   return redirect(result.projectId ? `/dashboard/projects/${result.projectId}` : '/dashboard')
 }
