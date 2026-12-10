@@ -141,6 +141,22 @@ export function encodeMentions(text: string, picks: MentionPick[]): string {
   })
 }
 
+/**
+ * The inverse of encodeMentions, for editing: stored text -> the readable composing text plus the picks it contains.
+ * A token for someone who is no longer a member is shown as plain `@Name` (it can no longer notify anyone).
+ */
+export function decodeMentions(content: string, handles: Map<string, string>): { text: string; picks: MentionPick[] } {
+  const picks: MentionPick[] = []
+  const text = content.replace(new RegExp(MENTION_PATTERN, 'g'), (_whole, label: string, rawId: string) => {
+    const id = rawId.toLowerCase()
+    const handle = handles.get(id)
+    if (!handle) return `@${label}`
+    if (!picks.some((p) => p.id === id)) picks.push({ id, handle })
+    return `@${handle}`
+  })
+  return { text, picks }
+}
+
 export const MAX_COMMENT_LENGTH = 4000
 
 export function validateComment(raw: string): { ok: true; content: string } | { ok: false; error: string } {

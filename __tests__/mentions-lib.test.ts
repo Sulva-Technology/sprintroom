@@ -4,6 +4,7 @@ import {
   MAX_MENTIONS,
   activeMentionQuery,
   buildHandles,
+  decodeMentions,
   encodeMention,
   encodeMentions,
   extractMentionIds,
@@ -218,5 +219,42 @@ describe('validateComment', () => {
   it('accepts exactly the limit and rejects one over', () => {
     expect(validateComment('x'.repeat(MAX_COMMENT_LENGTH))).toMatchObject({ ok: true })
     expect(validateComment('x'.repeat(MAX_COMMENT_LENGTH + 1))).toMatchObject({ ok: false })
+  })
+})
+
+describe('decodeMentions (editing a stored comment)', () => {
+  const handles = buildHandles(members)
+
+  it('shows tokens as readable @Name and reports who was picked', () => {
+    const stored = `hi ${encodeMention(members[0])} and ${encodeMention(members[1])}`
+    expect(decodeMentions(stored, handles)).toEqual({
+      text: 'hi @Ann Lee and @Bob Stone',
+      picks: [{ id: ANN, handle: 'Ann Lee' }, { id: BOB, handle: 'Bob Stone' }],
+    })
+  })
+
+  it('uses the CURRENT handle when the person was renamed since', () => {
+    const stored = `@[Old Name](user:${ANN})`
+    expect(decodeMentions(stored, handles).text).toBe('@Ann Lee')
+  })
+
+  it('a person who left the workspace becomes plain text with no pick', () => {
+    const stored = '@[Gone Person](user:99999999-9999-4999-8999-999999999999) hello'
+    expect(decodeMentions(stored, handles)).toEqual({ text: '@Gone Person hello', picks: [] })
+  })
+
+  it('lists a person once however often they are mentioned', () => {
+    const t = encodeMention(members[0])
+    expect(decodeMentions(`${t} ${t}`, handles).picks).toHaveLength(1)
+  })
+
+  it('ROUND TRIP: edit without changing anything and the stored text is identical', () => {
+    const stored = `thanks ${encodeMention(members[0])}, cc ${encodeMention(members[1])}!`
+    const { text, picks } = decodeMentions(stored, handles)
+    expect(encodeMentions(text, picks)).toBe(stored)
+  })
+
+  it('leaves plain text alone', () => {
+    expect(decodeMentions('no mentions @ here', handles)).toEqual({ text: 'no mentions @ here', picks: [] })
   })
 })

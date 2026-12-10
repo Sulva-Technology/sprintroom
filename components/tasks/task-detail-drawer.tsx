@@ -31,6 +31,8 @@ import {
   toggleChecklistItem,
   deleteChecklistItem,
   addComment,
+  updateComment,
+  deleteComment,
   updateTask,
 } from "@/app/actions/task-details";
 import { getTaskDetails } from "@/app/actions/task-fetcher";
@@ -225,6 +227,23 @@ export function TaskDetailDrawer({
     }
 
     const failure = await runMutation(() => addComment(taskId, content, projectId), 'Could not post the comment');
+    if (failure) return failure;
+    fetchData();
+    return null;
+  };
+
+  /** Edit/delete need a connection: only brand-new comments are queued while offline. */
+  const editComment = async (commentId: string, content: string): Promise<string | null> => {
+    if (!navigator.onLine) return 'Editing a comment needs a connection';
+    const failure = await runMutation(() => updateComment(commentId, content, projectId), 'Could not save your edit');
+    if (failure) return failure;
+    fetchData();
+    return null;
+  };
+
+  const removeComment = async (commentId: string): Promise<string | null> => {
+    if (!navigator.onLine) return 'Deleting a comment needs a connection';
+    const failure = await runMutation(() => deleteComment(commentId, projectId), 'Could not delete the comment');
     if (failure) return failure;
     fetchData();
     return null;
@@ -704,7 +723,11 @@ export function TaskDetailDrawer({
                   comments={data.comments}
                   members={data.members || []}
                   currentUserId={data.currentUserId ?? null}
+                  canComment={data.myRole !== 'viewer'}
+                  canModerate={data.myRole === 'admin' || data.myRole === 'owner'}
                   onSubmit={submitComment}
+                  onEdit={editComment}
+                  onDelete={removeComment}
                 />
               </TabsContent>
 

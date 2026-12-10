@@ -234,3 +234,133 @@ describe('sending', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.stringContaining(`user:${BOB}`)))
   })
 })
+
+
+describe('editing, deleting and permissions', () => {
+  const mine = (over: Partial<CommentRow> = {}) => row({ id: 'm1', content: 'my words', user_id: ME, author: { full_name: 'Me Myself' }, ...over })
+  const theirs = (over: Partial<CommentRow> = {}) => row({ id: 't1', content: 'their words', user_id: ANN, author: { full_name: 'Ann Lee' }, created_at: '2026-12-10T10:00:00Z', ...over })
+
+  function mountEditable(over: Record<string, unknown> = {}) {
+    const onEdit = vi.fn().mockResolvedValue(null)
+    const onDelete = vi.fn().mockResolvedValue(null)
+    const onSubmit = vi.fn().mockResolvedValue(null)
+    render(
+      <CommentsPanel comments={[mine(), theirs()]} members={members} currentUserId={ME} onSubmit={onSubmit} onEdit={onEdit} onDelete={onDelete} {...over} />,
+    )
+    return { onEdit, onDelete, onSubmit }
+  }
+  const within1 = (id: string) => within(document.querySelector(`[data-comment="${id}"]`) as HTMLElement)
+
+  it('offers edit and delete on my comments only', () => {
+    mountEditable()
+    expect(within1('m1').getByLabelText('Edit comment')).toBeInTheDocument()
+    expect(within1('m1').getByLabelText('Delete comment')).toBeInTheDocument()
+    expect(within1('t1').queryByLabelText('Edit comment')).not.toBeInTheDocument()
+    expect(within1('t1').queryByLabelText('Delete comment')).not.toBeInTheDocument()
+  })
+
+  it('an admin (moderator) may delete someone else\'s comment but still cannot edit it', () => {
+    mountEditable({ canModerate: true })
+    expect(within1('t1').getByLabelText('Delete comment')).toBeInTheDocument()
+    expect(within1('t1').queryByLabelText('Edit comment')).not.toBeInTheDocument()
+  })
+
+  it('a viewer sees the conversation but no composer and no edit/delete, with an explanation', () => {
+    mountEditable({ canComment: false })
+    expect(screen.queryByLabelText('Comment')).not.toBeInTheDocument()
+    expect(screen.getByText(/read-only access/)).toBeInTheDocument()
+    expect(within1('m1').queryByLabelText('Edit comment')).not.toBeInTheDocument()
+  })
+
+  it('no actions on a comment that is still being sent', () => {
+    render(<CommentsPanel comments={[mine({ _isPending: true })]} members={members} currentUserId={ME} onSubmit={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.queryByLabelText('Edit comment')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Delete comment')).not.toBeInTheDocument()
+  })
+
+  it('shows an (edited) marker only on edited comments', () => {
+    render(<CommentsPanel comments={[mine({ edited_at: '2026-12-10T11:00:00Z' }), theirs()]} members={members} currentUserId={ME} onSubmit={vi.fn()} />)
+    expect(screen.getAllByText('(edited)')).toHaveLength(1)
+  })
+
+  it('edit: opens a box prefilled with the current words, saves, and closes', async () => {
+    const { onEdit } = mountEditable()
+    fireEvent.click(within1('m1').getByLabelText('Edit comment'))
+    const box = screen.getByLabelText('Edit comment text') as HTMLTextAreaElement
+    expect(box.value).toBe('my words')
+    fireEvent.change(box, { target: { value: 'my better words' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onEdit).toHaveBeenCalledWith('m1', 'my better words'))
+    await waitFor(() => expect(screen.queryByLabelText('Edit comment text')).not.toBeInTheDocument())
+  })
+
+  it('edit: Save is disabled until something changed', () => {
+    mountEditable()
+    fireEvent.click(within1('m1').getByLabelText('Edit comment'))
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Edit comment text'), { target: { value: 'changed' } })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+
+  it('edit: stored mention tokens are shown as readable @Name, and a no-op edit stores the SAME text', async () => {
+    const stored = `thanks @[Ann Lee](user:${ANN}) !`
+    const onEdit = vi.fn().mockResolvedValue(null)
+    render(<CommentsPanel comments={[mine({ content: stored })]} members={members} currentUserId={ME} onSubmit={vi.fn()} onEdit={onEdit} />)
+    fireEvent.click(screen.getByLabelText('Edit comment'))
+    const box = screen.getByLabelText('Edit comment text') as HTMLTextAreaElement
+    expect(box.value).toBe('thanks @Ann Lee !')
+    // Change an unrelated word: the mention must survive as a real mention.
+    fireEvent.change(box, { target: { value: 'many thanks @Ann Lee !' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onEdit).toHaveBeenCalledWith('m1', `many thanks @[Ann Lee](user:${ANN}) !`))
+  })
+
+  it('REGRESSION: a failed edit keeps the box open with the text and shows why', async () => {
+    const onEdit = vi.fn().mockResolvedValue('You can only edit your own comments')
+    render(<CommentsPanel comments={[mine()]} members={members} currentUserId={ME} onSubmit={vi.fn()} onEdit={onEdit} />)
+    fireEvent.click(screen.getByLabelText('Edit comment'))
+    fireEvent.change(screen.getByLabelText('Edit comment text'), { target: { value: 'new' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.getByText('You can only edit your own comments')).toBeInTheDocument())
+    expect((screen.getByLabelText('Edit comment text') as HTMLTextAreaElement).value).toBe('new')
+  })
+
+  it('Cancel and Escape abandon the edit without calling the server', () => {
+    const { onEdit } = mountEditable()
+    fireEvent.click(within1('m1').getByLabelText('Edit comment'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByLabelText('Edit comment text')).not.toBeInTheDocument()
+    fireEvent.click(within1('m1').getByLabelText('Edit comment'))
+    fireEvent.keyDown(screen.getByLabelText('Edit comment text'), { key: 'Escape' })
+    expect(screen.queryByLabelText('Edit comment text')).not.toBeInTheDocument()
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+
+  it('delete: asks first, then deletes', async () => {
+    const { onDelete } = mountEditable()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    fireEvent.click(within1('m1').getByLabelText('Delete comment'))
+    expect(onDelete).not.toHaveBeenCalled()
+    confirm.mockReturnValue(true)
+    fireEvent.click(within1('m1').getByLabelText('Delete comment'))
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith('m1'))
+    confirm.mockRestore()
+  })
+
+  it('REGRESSION: a refused delete is reported next to the comment (it is not silently kept or dropped)', async () => {
+    const onDelete = vi.fn().mockResolvedValue('You can only delete your own comments')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<CommentsPanel comments={[mine()]} members={members} currentUserId={ME} onSubmit={vi.fn()} onDelete={onDelete} />)
+    fireEvent.click(screen.getByLabelText('Delete comment'))
+    expect(await screen.findByText('You can only delete your own comments')).toBeInTheDocument()
+    expect(screen.getByText('my words')).toBeInTheDocument()
+  })
+
+  it('a delete that throws is reported, not an unhandled rejection', async () => {
+    const onDelete = vi.fn().mockRejectedValue(new Error('network'))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<CommentsPanel comments={[mine()]} members={members} currentUserId={ME} onSubmit={vi.fn()} onDelete={onDelete} />)
+    fireEvent.click(screen.getByLabelText('Delete comment'))
+    expect(await screen.findByText('Could not delete the comment')).toBeInTheDocument()
+  })
+})

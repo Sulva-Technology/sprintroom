@@ -1,27 +1,17 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
+import { Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import {
-  MAX_COMMENT_LENGTH,
-  activeMentionQuery,
-  buildHandles,
-  encodeMentions,
-  filterMembers,
-  insertHandle,
-  parseComment,
-  validateComment,
-  type MentionPick,
-} from '@/lib/tasks/mentions'
+import { parseComment } from '@/lib/tasks/mentions'
+import { MentionComposer } from '@/components/tasks/mention-composer'
 
 export type CommentRow = {
   id: string
   content: string
   created_at: string
+  edited_at?: string | null
   user_id?: string | null
   author?: { full_name?: string | null; email?: string | null } | null
   _isPending?: boolean
@@ -36,32 +26,33 @@ const authorName = (c: CommentRow, nameById: Map<string, string>) =>
  * The conversation on a task: messages oldest-first (newest at the bottom, next to the box you type in), real author
  * names, `@mentions` rendered as chips, and a composer that offers teammates when you type "@".
  *
- * `onSubmit` receives the text to store (mentions already converted to id tokens) and resolves to an error message,
- * or null on success. The text is cleared only on success, so a failed send never loses what you wrote.
+ * Callbacks resolve to an error message, or null on success, so a failure is shown and what you typed is kept.
+ * You can edit and delete your own comments; admins (`canModerate`) can also delete anyone's. Viewers can read only.
  */
 export function CommentsPanel({
   comments,
   members,
   currentUserId,
+  canComment = true,
+  canModerate = false,
   onSubmit,
+  onEdit,
+  onDelete,
 }: {
   comments: CommentRow[]
   members: CommentMember[]
   currentUserId: string | null
+  canComment?: boolean
+  canModerate?: boolean
   onSubmit: (content: string) => Promise<string | null>
+  onEdit?: (commentId: string, content: string) => Promise<string | null>
+  onDelete?: (commentId: string) => Promise<string | null>
 }) {
-  const [text, setText] = useState('')
-  const [picks, setPicks] = useState<MentionPick[]>([])
-  const [caret, setCaret] = useState(0)
-  const [highlight, setHighlight] = useState(0)
-  const [pickerDismissedAt, setPickerDismissedAt] = useState<number | null>(null)
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const listId = useId()
 
-  const handles = useMemo(() => buildHandles(members), [members])
   const nameById = useMemo(() => new Map(members.map((m) => [m.id, m.full_name || m.email || 'Member'])), [members])
   const ordered = useMemo(() => [...comments].sort((a, b) => a.created_at.localeCompare(b.created_at)), [comments])
 
@@ -71,85 +62,20 @@ export function CommentsPanel({
     if (el) el.scrollTop = el.scrollHeight
   }, [ordered.length])
 
-  const query = activeMentionQuery(text, caret)
-  const options = query && pickerDismissedAt !== query.start ? filterMembers(members, query.query) : []
-  const open = options.length > 0
-  const active = Math.min(highlight, Math.max(options.length - 1, 0))
-
-  function choose(memberId: string) {
-    if (!query) return
-    const handle = handles.get(memberId) ?? 'Member'
-    const next = insertHandle(text, caret, query.start, handle)
-    setText(next.text)
-    setCaret(next.caret)
-    setPicks((p) => (p.some((x) => x.id === memberId && x.handle === handle) ? p : [...p, { id: memberId, handle }]))
-    setHighlight(0)
-    // Put the caret after the inserted mention once React has applied the new value.
-    requestAnimationFrame(() => {
-      const el = inputRef.current
-      if (el) {
-        el.focus()
-        el.setSelectionRange(next.caret, next.caret)
-      }
-    })
-  }
-
-  async function send() {
-    if (sending) return
-    const stored = encodeMentions(text, picks)
-    const checked = validateComment(stored)
-    if (!checked.ok) {
-      setError(checked.error)
-      return
-    }
-    setSending(true)
-    setError(null)
+  async function remove(comment: CommentRow) {
+    if (!onDelete || busyId) return
+    if (!window.confirm('Delete this comment? This cannot be undone.')) return
+    setBusyId(comment.id)
+    setRowError(null)
     let failure: string | null
     try {
-      failure = await onSubmit(checked.content)
+      failure = await onDelete(comment.id)
     } catch {
-      failure = 'Could not post the comment'
+      failure = 'Could not delete the comment'
     }
-    setSending(false)
-    if (failure) {
-      setError(failure)
-      return
-    }
-    setText('')
-    setPicks([])
-    setCaret(0)
+    setBusyId(null)
+    if (failure) setRowError({ id: comment.id, message: failure })
   }
-
-  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (open) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        setHighlight((active + 1) % options.length)
-        return
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setHighlight((active - 1 + options.length) % options.length)
-        return
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        e.preventDefault()
-        choose(options[active].id)
-        return
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        setPickerDismissedAt(query?.start ?? null)
-        return
-      }
-    }
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      void send()
-    }
-  }
-
-  const remaining = MAX_COMMENT_LENGTH - text.length
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -161,39 +87,96 @@ export function CommentsPanel({
         ) : (
           ordered.map((comment) => {
             const name = authorName(comment, nameById)
+            const mine = !!currentUserId && comment.user_id === currentUserId
+            const settled = !comment._isPending
+            const canEditThis = settled && mine && canComment && !!onEdit
+            const canDeleteThis = settled && (mine || canModerate) && !!onDelete
+            const editing = editingId === comment.id
             return (
-              <div key={comment.id} className={cn('flex gap-3', comment._isPending && 'opacity-60')}>
+              <div key={comment.id} data-comment={comment.id} className={cn('group flex gap-3', (comment._isPending || busyId === comment.id) && 'opacity-60')}>
                 <div
                   aria-hidden
                   className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700"
                 >
                   {name.slice(0, 1).toUpperCase()}
                 </div>
-                <div className="min-w-0">
-                  <div className="mb-1 flex items-baseline gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-sm font-bold text-slate-900">{name}</span>
                     <span className="text-xs font-semibold text-slate-400">
                       {comment._isPending ? 'Sending…' : formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
                     </span>
-                  </div>
-                  <p className="whitespace-pre-wrap break-words rounded-2xl rounded-tl-none border border-slate-100 bg-slate-50 p-3 text-sm text-slate-700">
-                    {parseComment(comment.content).map((seg, i) =>
-                      seg.type === 'text' ? (
-                        <span key={i}>{seg.text}</span>
-                      ) : (
-                        <span
-                          key={i}
-                          data-mention={seg.userId}
-                          className={cn(
-                            'rounded px-1 font-semibold',
-                            seg.userId === currentUserId ? 'bg-amber-100 text-amber-800' : 'bg-indigo-50 text-indigo-700',
-                          )}
-                        >
-                          @{nameById.get(seg.userId) ?? seg.label}
-                        </span>
-                      ),
+                    {comment.edited_at && <span className="text-xs text-slate-400" title={new Date(comment.edited_at).toLocaleString()}>(edited)</span>}
+                    {!editing && (canEditThis || canDeleteThis) && (
+                      <span className="ml-auto flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                        {canEditThis && (
+                          <button
+                            type="button"
+                            aria-label="Edit comment"
+                            onClick={() => {
+                              setRowError(null)
+                              setEditingId(comment.id)
+                            }}
+                            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {canDeleteThis && (
+                          <button
+                            type="button"
+                            aria-label="Delete comment"
+                            onClick={() => void remove(comment)}
+                            disabled={busyId === comment.id}
+                            className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </span>
                     )}
-                  </p>
+                  </div>
+
+                  {editing && onEdit ? (
+                    <MentionComposer
+                      members={members}
+                      initialContent={comment.content}
+                      ariaLabel="Edit comment text"
+                      submitLabel="Save"
+                      autoFocus
+                      hint="Ctrl/⌘ + Enter to save · Esc to cancel"
+                      onCancel={() => setEditingId(null)}
+                      onSubmit={async (content) => {
+                        const failure = await onEdit(comment.id, content)
+                        if (!failure) setEditingId(null)
+                        return failure
+                      }}
+                    />
+                  ) : (
+                    <p className="whitespace-pre-wrap break-words rounded-2xl rounded-tl-none border border-slate-100 bg-slate-50 p-3 text-sm text-slate-700">
+                      {parseComment(comment.content).map((seg, i) =>
+                        seg.type === 'text' ? (
+                          <span key={i}>{seg.text}</span>
+                        ) : (
+                          <span
+                            key={i}
+                            data-mention={seg.userId}
+                            className={cn(
+                              'rounded px-1 font-semibold',
+                              seg.userId === currentUserId ? 'bg-amber-100 text-amber-800' : 'bg-indigo-50 text-indigo-700',
+                            )}
+                          >
+                            @{nameById.get(seg.userId) ?? seg.label}
+                          </span>
+                        ),
+                      )}
+                    </p>
+                  )}
+                  {rowError?.id === comment.id && (
+                    <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+                      {rowError.message}
+                    </p>
+                  )}
                 </div>
               </div>
             )
@@ -201,81 +184,13 @@ export function CommentsPanel({
         )}
       </div>
 
-      <form
-        className="relative shrink-0"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void send()
-        }}
-      >
-        {open && (
-          <ul
-            id={listId}
-            role="listbox"
-            aria-label="Mention a teammate"
-            className="absolute bottom-full left-0 z-20 mb-2 max-h-56 w-72 max-w-full overflow-y-auto rounded-xl border border-border bg-white p-1 shadow-lg"
-          >
-            {options.map((m, i) => (
-              <li
-                key={m.id}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                // onMouseDown (not click) so the textarea keeps focus and the caret position.
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  choose(m.id)
-                }}
-                onMouseEnter={() => setHighlight(i)}
-                className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm', i === active && 'bg-slate-100')}
-              >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700">
-                  {(m.full_name || m.email || 'M').slice(0, 1).toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-medium">{m.full_name || m.email || 'Member'}</span>
-                {m.full_name && m.email && <span className="truncate text-xs text-slate-400">{m.email}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex gap-2">
-          <Textarea
-            ref={inputRef}
-            aria-label="Comment"
-            aria-autocomplete="list"
-            aria-expanded={open}
-            aria-controls={open ? listId : undefined}
-            aria-activedescendant={open ? `${listId}-${active}` : undefined}
-            placeholder="Write a comment… type @ to mention someone"
-            value={text}
-            disabled={sending}
-            onChange={(e) => {
-              setText(e.target.value)
-              setCaret(e.target.selectionStart ?? e.target.value.length)
-              setHighlight(0)
-              setPickerDismissedAt(null)
-              if (error) setError(null)
-            }}
-            // The caret moves without the text changing (arrow keys, a click): keep the picker in step with it.
-            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-            onKeyUp={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-            onClick={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-            onKeyDown={onKeyDown}
-            className="min-h-[44px] resize-none rounded-2xl border-slate-200 py-3 shadow-sm focus-visible:ring-primary/20"
-          />
-          <Button type="submit" disabled={sending || !text.trim()} className="h-[44px] rounded-2xl px-6 shadow-sm">
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Sending" /> : 'Send'}
-          </Button>
-        </div>
-
-        <div className="mt-1 flex min-h-5 items-center justify-between px-1 text-xs">
-          <span role={error ? 'alert' : undefined} className={error ? 'font-medium text-red-600' : 'text-slate-400'}>
-            {error ?? 'Ctrl/⌘ + Enter to send'}
-          </span>
-          {remaining < 500 && <span className={remaining < 0 ? 'font-semibold text-red-600' : 'text-slate-400'}>{remaining}</span>}
-        </div>
-      </form>
+      {canComment ? (
+        <MentionComposer members={members} onSubmit={onSubmit} />
+      ) : (
+        <p className="shrink-0 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-medium text-slate-500">
+          You have read-only access, so you can read comments but not post them.
+        </p>
+      )}
     </div>
   )
 }
