@@ -38,9 +38,10 @@ Then redeploy.
 npx supabase functions deploy rhythm-nudges
 npx supabase functions deploy process-schedules
 npx supabase functions deploy process-recurring-tasks
+npx supabase functions deploy send-mobile-push
 ```
 
-All three use `verify_jwt = false` (see `supabase/config.toml`). They authenticate with `Authorization: Bearer <CRON_SECRET>`.
+All four use `verify_jwt = false` (see `supabase/config.toml`). They authenticate with `Authorization: Bearer <CRON_SECRET>`.
 
 ## 4. Cron jobs (Supabase SQL editor)
 
@@ -74,10 +75,29 @@ select cron.schedule('rhythm-nudges-hourly', '0 * * * *', $$
     body := '{}'::jsonb);
 $$);
 
+select cron.schedule('send-mobile-push', '* * * * *', $$
+  select net.http_post(
+    url := 'https://<REF>.supabase.co/functions/v1/send-mobile-push',
+    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'CRON_SECRET' limit 1)),
+    body := '{}'::jsonb);
+$$);
+
 select jobname, schedule, active from cron.job order by jobname;
 ```
 
-Expected: the three jobs above plus the DB-native jobs from migrations (`process-due-focus-schedules`, `rollover-ended-cycles`), all `active = true`.
+Expected: the four jobs above plus the DB-native jobs from migrations (`process-due-focus-schedules`, `rollover-ended-cycles`), all `active = true`.
+
+### Mobile push
+
+`send-mobile-push` delivers new inbox notifications to phones running the
+mobile app (`mobile/`). It needs migration `20261220090000_mobile_push_tokens`
+and the cron job above. No extra secret is required; set `EXPO_ACCESS_TOKEN`
+on the function only if "Enhanced push security" is turned on for the Expo
+project (`npx supabase secrets set EXPO_ACCESS_TOKEN=...`).
+
+Check it: sign in on a phone build, turn on **You → Inbox push**, have someone
+assign you a task, and within a minute the phone shows it. The function's JSON
+response (`claimed`, `sent`, `removedTokens`) is in the function logs.
 
 ## 5. Auth redirect
 

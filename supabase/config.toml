@@ -37,3 +37,10 @@ entrypoint = "./functions/process-schedules/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/rhythm-nudges/index.ts"
+
+# Mobile app inbox push (Expo). Called every minute by cron with the
+# CRON_SECRET bearer token, not a user JWT, so verification must stay off.
+[functions.send-mobile-push]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/send-mobile-push/index.ts"

@@ -17,7 +17,7 @@ const nudges = read('supabase/functions/rhythm-nudges/index.ts')
  * scheduled-session pushes never fired.
  */
 describe('cron-invoked edge functions', () => {
-  for (const fn of ['process-recurring-tasks', 'process-schedules', 'rhythm-nudges']) {
+  for (const fn of ['process-recurring-tasks', 'process-schedules', 'rhythm-nudges', 'send-mobile-push']) {
     it(`${fn} authenticates with CRON_SECRET, so verify_jwt must be off`, () => {
       const block = config.split(`[functions.${fn}]`)[1]
       expect(block, `no [functions.${fn}] block in config.toml`).toBeDefined()

@@ -11,6 +11,7 @@ SprintRoom is a focused execution platform designed to help teams and individual
 - **Focus Sessions**: Timed pomodoro sessions to get deep work done.
 - **Task Management**: Simple task tracking with blockers and due dates.
 - **Real-Time Collaboration**: Pulse updates from your team.
+- **Mobile app**: native iOS and Android app in [`mobile/`](mobile/README.md) (Expo), sharing the same Supabase backend: My Day, focus sessions with lock-screen alarms, inbox with push, and team pulse.
 
 ---
 

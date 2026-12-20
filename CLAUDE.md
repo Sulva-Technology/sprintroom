@@ -82,6 +82,16 @@ The `rm -rf .next` is required, not hygiene: stale `.next/dev/types/*` makes
   (Docker), is excluded from the default run, and fails loudly rather than
   skipping. Run it with `npm run test:rls` for anything touching RLS or tenancy.
 
+## Mobile app (`mobile/`)
+
+- Separate Expo (SDK 58) app with its own `package.json`, lint, tsconfig and
+  Vitest. The root `tsc`/`eslint`/`vitest` exclude it; check it with
+  `cd mobile && npm run check`. Read `mobile/AGENTS.md` before touching Expo APIs.
+- It writes to Supabase directly (RLS is the authz layer, same as the web), and
+  its writes mirror `app/actions/*`. Change a server action's behaviour → change
+  the matching `mobile/src/api/*` function too.
+- `mobile/src/core/*` mirrors pure web helpers (each file names its source).
+
 ## Migrations
 
 - New migrations only. Never edit an applied migration file; never edit
