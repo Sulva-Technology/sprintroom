@@ -87,9 +87,12 @@ The `rm -rf .next` is required, not hygiene: stale `.next/dev/types/*` makes
 - Separate Expo (SDK 58) app with its own `package.json`, lint, tsconfig and
   Vitest. The root `tsc`/`eslint`/`vitest` exclude it; check it with
   `cd mobile && npm run check`. Read `mobile/AGENTS.md` before touching Expo APIs.
-- It writes to Supabase directly (RLS is the authz layer, same as the web), and
+- It syncs to Supabase directly (RLS is the authz layer, same as the web), and
   its writes mirror `app/actions/*`. Change a server action's behaviour → change
   the matching `mobile/src/api/*` function too.
+- Offline-first: screens and `mobile/src/api/*` read and write the phone's copy
+  (`mobile/src/offline`), which syncs. Never query Supabase from a screen. A new
+  synced table or column rule goes in `mobile/src/offline/tables.ts`.
 - `mobile/src/core/*` mirrors pure web helpers (each file names its source).
 
 ## Migrations

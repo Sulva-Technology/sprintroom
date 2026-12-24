@@ -130,3 +130,17 @@ Supabase → Authentication → URL Configuration: add `https://<DOMAIN>/auth/ca
 5. A assigns a task to B. It appears on B's Home without refresh.
 6. B starts and completes a focus session. A's Team page shows the activity.
 7. Create a recurring rule. Within an hour, a task is created.
+
+### Mobile alarms: store forms
+
+The app rings real alarms, and Google asks why. In Play Console, under App
+content, declare:
+
+- **Exact alarms** (`USE_EXACT_ALARM`): the app has user-set alarms and timers as
+  a core feature. Say so in the store listing too.
+- **Full-screen intent** (`USE_FULL_SCREEN_INTENT`): core function is an alarm.
+- **Foreground service, system exempted**: plays the alarm the user set until
+  they stop it. Google may ask for a short video of an alarm ringing.
+
+Apple needs no form. The permission text is `NSAlarmKitUsageDescription` in
+`mobile/app.json`.
