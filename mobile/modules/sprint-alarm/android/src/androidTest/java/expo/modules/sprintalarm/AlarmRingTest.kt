@@ -84,7 +84,8 @@ class AlarmRingTest {
 
     // Back doesn't hide it.
     device.pressBack()
-    assertNotNull(AlarmService.ringing)
+    Thread.sleep(1_000)
+    assertNotNull("back hid the alarm", device.findObject(By.text("Stop")))
 
     device.wait(Until.findObject(By.text("Stop")), 10_000).click()
     waitFor("silence") { AlarmService.ringing == null && !alarmSoundPlaying() }

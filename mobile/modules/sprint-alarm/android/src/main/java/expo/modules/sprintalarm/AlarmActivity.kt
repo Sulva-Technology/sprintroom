@@ -15,6 +15,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
+import android.window.OnBackInvokedDispatcher
 
 /**
  * The ringing alarm, over the lock screen. Plain Android views: it has to appear
@@ -35,6 +36,9 @@ class AlarmActivity : Activity() {
       window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {}
+    }
 
     val clock = TextClock(this).apply {
       textSize = 72f
@@ -79,7 +83,7 @@ class AlarmActivity : Activity() {
     snooze.visibility = if (item.snoozeMinutes > 0) View.VISIBLE else View.GONE
   }
 
-  /** Back must not hide a ringing alarm; Stop and Snooze are the ways out. */
+  /** Back must not hide a ringing alarm; Stop and Snooze are the ways out. Newer Androids ask the callback in onCreate. */
   @Deprecated("Deprecated in Java")
   override fun onBackPressed() = Unit
 
