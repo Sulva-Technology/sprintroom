@@ -1,0 +1,51 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Alarm clocks and timers are what USE_EXACT_ALARM exists for; Play asks for a declaration. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+  <!-- directBootAware: a phone that restarted overnight must still ring before it is unlocked. -->
+  <application>
+    <receiver
+      android:name=".AlarmReceiver"
+      android:directBootAware="true"
+      android:exported="false" />
+
+    <receiver
+      android:name=".RescheduleReceiver"
+      android:directBootAware="true"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+      </intent-filter>
+    </receiver>
+
+    <service
+      android:name=".AlarmService"
+      android:directBootAware="true"
+      android:exported="false"
+      android:foregroundServiceType="systemExempted" />
+
+    <activity
+      android:name=".AlarmActivity"
+      android:directBootAware="true"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:launchMode="singleInstance"
+      android:showWhenLocked="true"
+      android:taskAffinity=""
+      android:theme="@style/SprintAlarmTheme"
+      android:turnScreenOn="true" />
+  </application>
+</manifest>

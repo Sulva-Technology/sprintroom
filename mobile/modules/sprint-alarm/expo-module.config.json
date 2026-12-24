@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["SprintAlarmModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.sprintalarm.SprintAlarmModule"]
+  }
+}

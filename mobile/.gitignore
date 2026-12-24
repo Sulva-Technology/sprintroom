@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+modules/*/android/build/
+modules/*/android/.cxx/
+
+# screenshots from scripts/alarm-restart-test.sh
+/app.png
+/ringing.png
+/ios.png
