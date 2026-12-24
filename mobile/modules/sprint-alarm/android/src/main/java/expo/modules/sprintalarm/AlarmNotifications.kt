@@ -15,7 +15,8 @@ import androidx.core.app.NotificationManagerCompat
 internal object AlarmNotifications {
   const val RINGING_ID = 0x5A1A
   private const val RINGING_CHANNEL = "alarm_ringing"
-  private const val QUIET_CHANNEL = "alarm_missed"
+  private const val FALLBACK_CHANNEL = "alarm_fallback"
+  private const val MISSED_CHANNEL = "alarm_missed"
 
   fun allowed(context: Context): Boolean {
     createChannels(context)
@@ -38,12 +39,19 @@ internal object AlarmNotifications {
       },
     )
     manager.createNotificationChannel(
-      NotificationChannel(QUIET_CHANNEL, "Missed alarms", NotificationManager.IMPORTANCE_HIGH).apply {
-        description = "Alarms that couldn't ring, for example because the phone was off"
+      NotificationChannel(FALLBACK_CHANNEL, "Alarms without exact timing", NotificationManager.IMPORTANCE_HIGH).apply {
+        description = "Used only while exact alarms are switched off for this app"
+        // Alarm tones loop until the notification is touched, which is right here: this is the alarm.
         setSound(
           RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
           AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
         )
+      },
+    )
+    // Keeps the ordinary notification sound. An alarm tone would loop with no Stop button.
+    manager.createNotificationChannel(
+      NotificationChannel(MISSED_CHANNEL, "Missed alarms", NotificationManager.IMPORTANCE_HIGH).apply {
+        description = "Alarms nobody answered, or that were due while the phone was off"
       },
     )
   }
@@ -78,7 +86,7 @@ internal object AlarmNotifications {
   fun showQuiet(context: Context, item: AlarmItem, missed: Boolean) {
     createChannels(context)
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
-    val notification = NotificationCompat.Builder(context, QUIET_CHANNEL)
+    val notification = NotificationCompat.Builder(context, if (missed) MISSED_CHANNEL else FALLBACK_CHANNEL)
       .setSmallIcon(icon(context))
       .setContentTitle(if (missed) "Missed: ${item.title}" else item.title)
       .setContentText(item.body)

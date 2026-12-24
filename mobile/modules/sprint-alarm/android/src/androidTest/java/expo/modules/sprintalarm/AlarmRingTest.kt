@@ -42,6 +42,8 @@ class AlarmRingTest {
     assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
     AlarmScheduler.sync(context, "test", emptyList())
     AlarmScheduler.cancelSnooze(context, "a")
+    context.getSystemService(NotificationManager::class.java).cancelAll()
+    waitFor("quiet before starting", 5_000) { !alarmSoundPlaying() }
   }
 
   @After fun quiet() {
@@ -136,6 +138,15 @@ class AlarmRingTest {
     AlarmScheduler.sync(context, "test", listOf(item("a", "First", 3_000), item("b", "Second", 6_000)))
     waitFor("the first") { AlarmService.ringing?.current?.id == "a" }
     waitFor("the second") { AlarmService.ringing?.current?.id == "b" }
+    val manager = context.getSystemService(NotificationManager::class.java)
+    waitFor("the note that the first was missed") { manager.activeNotifications.any { it.tag == "a" } }
+
+    // Stop means silence: the note about the first must not sound like an alarm.
+    Thread.sleep(2_000)
+    instrumentation.runOnMainSync { AlarmService.ringing?.stop() }
+    waitFor("silence", 5_000) { !alarmSoundPlaying() }
+    Thread.sleep(2_000)
+    assertFalse("still silent", alarmSoundPlaying())
   }
 
   @Test fun damagedListDoesNotStopNewAlarms() {
