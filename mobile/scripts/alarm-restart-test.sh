@@ -44,7 +44,7 @@ at=$(( ($(adb shell date +%s | tr -d '\r') + 240) * 1000 ))
 json="[{\"group\":\"alarms\",\"item\":{\"id\":\"restart\",\"title\":\"After restart\",\"body\":\"Still here\",\"url\":\"\",\"snoozeMinutes\":9,\"at\":$at}}]"
 adb shell am force-stop $PKG   # so a cached copy can't overwrite the file
 uid=$(adb shell stat -c %u /data/user_de/0/$PKG | tr -d '\r')
-printf '<map><string name="items">%s</string></map>' "${json//\"/&quot;}" > /tmp/sprint_alarm.xml
+printf '<map><string name="items">%s</string></map>' "$(sed 's/"/\&quot;/g' <<< "$json")" > /tmp/sprint_alarm.xml
 adb shell mkdir -p "$(dirname $PREFS)"
 adb push /tmp/sprint_alarm.xml $PREFS
 adb shell "chown -R $uid:$uid $(dirname $PREFS); restorecon -R /data/user_de/0/$PKG"

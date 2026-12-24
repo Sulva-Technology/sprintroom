@@ -3,6 +3,7 @@ package expo.modules.sprintalarm
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
@@ -74,7 +75,8 @@ class AlarmRingTest {
     Thread.sleep(2_000)
     device.sleep()
     waitFor("the screen to go off") { !device.isScreenOn }
-    // Doze comes before the alarm: Android won't enter it with an alarm clock due soon.
+    // Emulators ship with Doze off.
+    device.executeShellCommand("dumpsys deviceidle enable deep")
     val doze = device.executeShellCommand("dumpsys deviceidle force-idle")
     assertEquals(doze, "IDLE", device.executeShellCommand("dumpsys deviceidle get deep").trim())
     val alarm = item("a", "Wake up", 8_000)
@@ -134,6 +136,14 @@ class AlarmRingTest {
     AlarmScheduler.sync(context, "test", listOf(item("a", "First", 3_000), item("b", "Second", 6_000)))
     waitFor("the first") { AlarmService.ringing?.current?.id == "a" }
     waitFor("the second") { AlarmService.ringing?.current?.id == "b" }
+  }
+
+  @Test fun damagedListDoesNotStopNewAlarms() {
+    context.createDeviceProtectedStorageContext().getSharedPreferences("sprint_alarm", Context.MODE_PRIVATE)
+      .edit().putString("items", "[{oops").commit()
+    assertTrue(AlarmScheduler.rescheduleAll(context).isEmpty())
+    AlarmScheduler.sync(context, "test", listOf(item("a", "New", 60_000)))
+    assertEquals(listOf("a"), AlarmScheduler.items(context).map { it.id })
   }
 
   @Test fun switchingAnAlarmOffMeansSilence() {

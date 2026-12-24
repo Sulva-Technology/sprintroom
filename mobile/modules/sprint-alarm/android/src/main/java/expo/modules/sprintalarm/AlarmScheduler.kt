@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 /**
@@ -27,9 +28,15 @@ internal object AlarmScheduler {
 
   @Synchronized
   fun items(context: Context): List<AlarmItem> {
-    val array = JSONArray(prefs(context).getString(KEY, "[]"))
-    return (0 until array.length()).map { i ->
-      array.getJSONObject(i).let { AlarmItem(it.getString("group"), it.getJSONObject("item")) }
+    return try {
+      val array = JSONArray(prefs(context).getString(KEY, "[]"))
+      (0 until array.length()).map { i ->
+        array.getJSONObject(i).let { AlarmItem(it.getString("group"), it.getJSONObject("item")) }
+      }
+    } catch (e: JSONException) {
+      // Crashing here would repeat at every restart and block new alarms. Opening the app sets them all again.
+      Log.e(TAG, "The saved alarms are unreadable", e)
+      emptyList()
     }
   }
 
