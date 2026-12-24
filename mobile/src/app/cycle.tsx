@@ -26,9 +26,7 @@ function CycleView() {
   const workspaceId = activeWorkspace!.workspaceId;
   const todayKey = dateKeyInTimeZone(new Date(), profile?.timezone);
   const { busy, error: startError, run } = useAction();
-  const { data, error, refreshing, reload } = useData(`cycle:${workspaceId}:${todayKey}`, () => loadCycles(workspaceId, todayKey), [
-    { table: 'tasks', filter: `workspace_id=eq.${workspaceId}` },
-  ]);
+  const { data, error, refreshing, reload } = useData(`cycle:${workspaceId}:${todayKey}`, () => loadCycles(workspaceId, todayKey));
 
   const start = async (weeks: 1 | 2) => {
     if ((await run(`start-${weeks}`, () => startCycle(workspaceId, weeks, todayKey, userId))).ok) void reload();

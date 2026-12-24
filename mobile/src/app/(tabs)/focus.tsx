@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import {
@@ -12,11 +12,14 @@ import {
   startFocusSession,
 } from '@/api/focus';
 import { listWorkspaceTasks } from '@/api/tasks';
+import { AlarmsPanel } from '@/components/alarms-panel';
+import { TimersPanel } from '@/components/timers-panel';
 import { Body, Button, Card, Chip, ChipRow, Empty, ErrorBanner, Field, Loading, Screen, SectionHeader, Title } from '@/components/ui';
 import { WorkspaceGate } from '@/components/workspace-gate';
 import { computeFocusTimer, FOCUS_DURATIONS } from '@/core/focus';
 import { isMyTask } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
+import { ensureAlarmAccess } from '@/lib/alarms';
 import { useData } from '@/lib/use-data';
 import { useNow } from '@/lib/use-now';
 import { radius, space, useColors } from '@/lib/theme';
@@ -36,7 +39,7 @@ function ProgressBar({ progress }: { progress: number }) {
   );
 }
 
-function RunningSession() {
+function RunningSession({ header }: { header: ReactNode }) {
   const c = useColors();
   const { session, setSession, reload } = useFocusSession();
   const [busy, setBusy] = useState<string | null>(null);
@@ -117,6 +120,7 @@ function RunningSession() {
 
   return (
     <Screen>
+      {header}
       <Title subtitle={s.project_name}>{s.task_title}</Title>
       <ErrorBanner message={error} />
       <Card style={styles.clockCard}>
@@ -165,13 +169,13 @@ function RunningSession() {
       )}
       <Button label="Cancel session" variant="ghost" onPress={cancel} loading={busy === 'cancel'} style={{ marginTop: space.sm }} />
       <Body muted style={styles.hint}>
-        Your phone will alert you one minute before the end and when time is up, even when locked.
+        Your phone gives you a nudge one minute before the end, then rings when time is up, even locked and offline.
       </Body>
     </Screen>
   );
 }
 
-function StartSession() {
+function StartSession({ header }: { header: ReactNode }) {
   const c = useColors();
   const userId = useUserId();
   const params = useLocalSearchParams<{ taskId?: string }>();
@@ -198,10 +202,10 @@ function StartSession() {
   const start = async () => {
     setBusy(true);
     setError(null);
+    await ensureAlarmAccess();
     const res = await startFocusSession({
       userId,
       workspaceId,
-      role: activeWorkspace?.role,
       durationMinutes: duration,
       taskId,
     });
@@ -219,6 +223,7 @@ function StartSession() {
   if (!editable) {
     return (
       <Screen>
+        {header}
         <Title>Focus</Title>
         <Empty title="View-only workspace" body="Viewers can't start focus sessions here. Ask an admin for member access." />
       </Screen>
@@ -227,6 +232,7 @@ function StartSession() {
 
   return (
     <Screen>
+      {header}
       <Title subtitle="One task. No switching. Log what you did.">Focus</Title>
       <ErrorBanner message={error} />
       <SectionHeader>Length</SectionHeader>
@@ -264,7 +270,7 @@ function StartSession() {
   );
 }
 
-function FocusScreenInner() {
+function FocusSessionScreen({ header }: { header: ReactNode }) {
   const { session, loading, error } = useFocusSession();
   if (loading && !session) {
     return (
@@ -274,13 +280,33 @@ function FocusScreenInner() {
       </Screen>
     );
   }
-  return session ? <RunningSession /> : <StartSession />;
+  return session ? <RunningSession header={header} /> : <StartSession header={header} />;
 }
 
+const VIEWS = [
+  { id: 'focus', label: 'Focus' },
+  { id: 'alarms', label: 'Alarms' },
+  { id: 'timers', label: 'Timers' },
+] as const;
+
 export default function FocusScreen() {
+  // Alarms, notifications and other screens open a view by link.
+  const { view = 'focus' } = useLocalSearchParams<{ view?: string }>();
+  const header = (
+    <View style={{ marginBottom: space.md }}>
+      <ChipRow>
+        {VIEWS.map((v) => (
+          <Chip key={v.id} label={v.label} selected={view === v.id} onPress={() => router.setParams({ view: v.id })} />
+        ))}
+      </ChipRow>
+    </View>
+  );
+  // Alarms and timers belong to the phone, so they need no workspace.
+  if (view === 'alarms') return <AlarmsPanel header={header} />;
+  if (view === 'timers') return <TimersPanel header={header} />;
   return (
     <WorkspaceGate>
-      <FocusScreenInner />
+      <FocusSessionScreen header={header} />
     </WorkspaceGate>
   );
 }

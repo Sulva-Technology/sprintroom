@@ -42,10 +42,7 @@ export function TaskExtras({ task, members, editable }: { task: TaskWithProject;
   const now = useNow(60_000);
   const [comment, setComment] = useState('');
   const { busy, error, run } = useAction();
-  const { data, error: loadError, reload } = useData(`task-extras:${task.id}`, () => loadTaskExtras(task.id), [
-    { table: 'task_comments', filter: `task_id=eq.${task.id}` },
-    { table: 'tasks', filter: `parent_id=eq.${task.id}` },
-  ]);
+  const { data, error: loadError, reload } = useData(`task-extras:${task.id}`, () => loadTaskExtras(task.id));
 
   const act = async (name: string, fn: () => Promise<Result>) => {
     const res = await run(name, fn);

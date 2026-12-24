@@ -5,12 +5,13 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { listMyInvites } from '@/api/workspaces';
 import { Body, Button, Card, ErrorBanner, Row, Screen, SectionHeader, Title } from '@/components/ui';
-import { cancelFocusAlarms, isPushRegistered, registerForPush, unregisterPush } from '@/lib/notify';
+import { cancelFocusWarning, isPushRegistered, registerForPush, unregisterPush } from '@/lib/notify';
+import { confirm } from '@/lib/confirm';
 import { ROLE_LABELS } from '@/core/members';
-import { supabase } from '@/lib/supabase';
 import { radius, space, useColors } from '@/lib/theme';
 import { useData } from '@/lib/use-data';
-import { useUserId } from '@/providers/auth';
+import { getSyncStatus, syncNow, useSyncStatus } from '@/offline';
+import { useAuth, useUserId } from '@/providers/auth';
 import { useWorkspace } from '@/providers/workspace';
 
 /** Both stores ask for a privacy policy link; shown here once the build has one. */
@@ -19,19 +20,21 @@ const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL;
 export default function Settings() {
   const c = useColors();
   const userId = useUserId();
+  const { signOut: leave } = useAuth();
+  const { pending } = useSyncStatus();
   const { profile, memberships, activeWorkspaceId, switchWorkspace } = useWorkspace();
   const [pushOn, setPushOn] = useState(isPushRegistered());
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
-  const { data: invites } = useData(`invites:${userId}`, listMyInvites);
+  const { data: invites } = useData(`invites:${userId}`, listMyInvites, { remote: true });
 
   const togglePush = async (next: boolean) => {
     setPushBusy(true);
     setPushNote(null);
     if (next) {
-      const res = await registerForPush(userId);
+      const res = await registerForPush();
       setPushOn(res.ok);
       if (!res.ok) setPushNote(res.reason);
     } else {
@@ -43,15 +46,26 @@ export default function Settings() {
 
   const signOut = async () => {
     setSigningOut(true);
+    if (pending) await syncNow();
+    const unsent = getSyncStatus().pending;
+    if (unsent) {
+      const changes = unsent === 1 ? '1 change' : `${unsent} changes`;
+      const sure = await confirm('Sign out and lose changes?', `${changes} on this phone couldn't be uploaded yet.`, 'Sign out anyway');
+      if (!sure) {
+        setSigningOut(false);
+        return;
+      }
+    }
     await unregisterPush();
-    await cancelFocusAlarms();
-    await supabase.auth.signOut();
+    await cancelFocusWarning();
+    await leave();
   };
 
   return (
     <Screen>
       <Title subtitle={profile?.email ?? undefined}>{profile?.full_name || 'Your account'}</Title>
 
+      <Row title="Alarms" detail="Wake up, be on time" onPress={() => router.push({ pathname: '/focus', params: { view: 'alarms' } })} />
       {activeWorkspaceId ? (
         <>
           <Row title="Team pulse" detail="Who is focusing, blocked or overdue" onPress={() => router.push('/team')} />
@@ -62,6 +76,7 @@ export default function Settings() {
         </>
       ) : null}
       <Row title="Invites" detail="Workspaces you were invited to" badge={invites?.length} onPress={() => router.push('/invites')} />
+      <Row title="Sync" detail={pending ? `${pending} waiting to upload` : 'Everything is on this phone and backed up'} onPress={() => router.push('/sync')} />
       <Row title="Your account" detail="Name, password, delete account" onPress={() => router.push('/account')} />
 
       <SectionHeader>Workspace</SectionHeader>
@@ -104,9 +119,6 @@ export default function Settings() {
           <Switch value={pushOn} onValueChange={togglePush} disabled={pushBusy} accessibilityLabel="Inbox push notifications" />
         </View>
         <ErrorBanner message={pushNote} />
-        <Body muted style={{ fontSize: 13 }}>
-          Focus timer alarms are always on while a session runs.
-        </Body>
       </Card>
 
       {PRIVACY_URL ? (

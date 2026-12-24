@@ -1,9 +1,7 @@
 /** Projects, mirroring app/actions/projects.ts. */
-import { supabase } from '@/lib/supabase';
+import { local, me, newId } from '@/offline';
 
-import type { Result } from './tasks';
-
-const fail = (error: string): Result<never> => ({ ok: false, error });
+import { done, fail, mayAdmin, mayEdit, newestFirst, ok, VIEW_ONLY, type Result } from './result';
 
 export type ProjectDetail = {
   id: string;
@@ -14,29 +12,22 @@ export type ProjectDetail = {
 };
 export type ProjectSummary = ProjectDetail & { open: number; done: number };
 
-const COLUMNS = 'id, name, description, created_by, workspace_id';
+const NOT_FOUND = 'Project not found';
 
 export async function listProjectSummaries(workspaceId: string): Promise<Result<ProjectSummary[]>> {
-  const { data, error } = await supabase
-    .from('projects')
-    .select(`${COLUMNS}, tasks(status)`)
-    .eq('workspace_id', workspaceId)
-    .order('updated_at', { ascending: false });
-  if (error) return fail(error.message);
-  return {
-    ok: true,
-    data: (data ?? []).map(({ tasks, ...project }) => {
-      const statuses = (tasks ?? []) as { status: string }[];
-      const done = statuses.filter((t) => t.status === 'done').length;
-      return { ...(project as ProjectDetail), done, open: statuses.length - done };
+  const projects = local().where<ProjectDetail & { updated_at: string }>('projects', { workspace_id: workspaceId });
+  return ok(
+    newestFirst(projects, 'updated_at').map((p) => {
+      const tasks = local().where<{ status: string }>('tasks', { project_id: p.id });
+      const finished = tasks.filter((t) => t.status === 'done').length;
+      return { ...p, done: finished, open: tasks.length - finished };
     }),
-  };
+  );
 }
 
 export async function getProject(id: string): Promise<Result<ProjectDetail>> {
-  const { data, error } = await supabase.from('projects').select(COLUMNS).eq('id', id).maybeSingle();
-  if (error) return fail(error.message);
-  return data ? { ok: true, data: data as ProjectDetail } : fail('Project not found');
+  const project = local().get<ProjectDetail>('projects', id);
+  return project ? ok(project) : fail(NOT_FOUND);
 }
 
 export async function saveProject(
@@ -45,24 +36,28 @@ export async function saveProject(
 ): Promise<Result<string>> {
   const name = input.name.trim();
   const description = input.description.trim() || null;
+  const label = `Project "${name}"`;
   if (!name) return fail('Name is required');
   if (!input.id) {
-    const { data, error } = await supabase
-      .from('projects')
-      .insert({ workspace_id: input.workspaceId, name, description, created_by: userId })
-      .select('id')
-      .single();
-    return error ? fail(error.message) : { ok: true, data: data.id as string };
+    if (!mayEdit(input.workspaceId)) return fail(VIEW_ONLY);
+    const id = newId();
+    const created_at = new Date().toISOString();
+    local().insert('projects', { id, workspace_id: input.workspaceId, name, description, created_by: userId, created_at }, label);
+    return ok(id);
   }
-  const { data, error } = await supabase.from('projects').update({ name, description }).eq('id', input.id).select('id');
-  if (error) return fail(error.message);
-  return data?.length
-    ? { ok: true, data: input.id }
-    : fail('Only workspace admins or the project creator can edit this project');
+  const project = local().get<ProjectDetail>('projects', input.id);
+  if (!project) return fail(NOT_FOUND);
+  if (!mayAdmin(project.workspace_id) && project.created_by !== me()) {
+    return fail('Only workspace admins or the project creator can edit this project');
+  }
+  local().update('projects', project.id, { name, description }, label);
+  return ok(project.id);
 }
 
 export async function deleteProject(id: string): Promise<Result> {
-  const { data, error } = await supabase.from('projects').delete().eq('id', id).select('id');
-  if (error) return fail(error.message);
-  return data?.length ? { ok: true, data: undefined } : fail('Only workspace admins can delete projects');
+  const project = local().get<ProjectDetail>('projects', id);
+  if (!project) return fail(NOT_FOUND);
+  if (!mayAdmin(project.workspace_id)) return fail('Only workspace admins can delete projects');
+  local().remove('projects', id, `Project "${project.name}"`);
+  return done;
 }

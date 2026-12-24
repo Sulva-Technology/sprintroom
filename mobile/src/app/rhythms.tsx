@@ -1,12 +1,10 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { listRhythmLogs, listRhythms, setRhythmDone } from '@/api/rhythms';
 import { Button, Card, Checkbox, Empty, ErrorBanner, Loading, Row, Screen, SectionHeader } from '@/components/ui';
 import { toLines, WEEK_ORDER, WEEKDAYS, weekdayOf } from '@/core/rhythms';
 import { dateKeyInTimeZone, deviceTimeZone } from '@/core/tasks';
-import { syncRhythmReminders } from '@/lib/notify';
 import { space, useColors } from '@/lib/theme';
 import { useAction } from '@/lib/use-action';
 import { useData } from '@/lib/use-data';
@@ -24,12 +22,6 @@ export default function Rhythms() {
     if (!done.ok) return done;
     return { ok: true as const, data: { rhythms: rhythms.data, done: done.data } };
   });
-  const rhythms = data?.rhythms;
-
-  useEffect(() => {
-    if (rhythms) void syncRhythmReminders(rhythms);
-  }, [rhythms]);
-
   if (!data) return error ? <Screen edges={[]}><ErrorBanner message={error} /></Screen> : <Loading />;
 
   const today = data.rhythms.flatMap((r) => r.tasks).filter((t) => t.day_of_week === weekdayOf(todayKey));

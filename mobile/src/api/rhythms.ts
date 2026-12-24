@@ -1,130 +1,90 @@
 /** Weekly rhythms, on the same tables as app/actions/rhythm.ts. */
 import { diffRhythmTasks, type Rhythm, type RhythmLine, type RhythmTask } from '@/core/rhythms';
-import { supabase } from '@/lib/supabase';
+import { local, newId } from '@/offline';
 
-import type { Result } from './tasks';
+import { done, fail, newestFirst, ok, type Result } from './result';
 
-const done: Result = { ok: true, data: undefined };
-const fail = (error: string): Result<never> => ({ ok: false, error });
-
-type TemplateRow = {
-  id: string;
-  name: string;
-  description: string | null;
-  weekly_rhythm_tasks: {
-    id: string;
-    title: string;
-    day_of_week: number;
-    task_reminders: { reminder_time: string; is_enabled: boolean | null }[];
-  }[];
-};
+type TemplateRow = { id: string; name: string; description: string | null; created_at: string };
+type ReminderRow = { id: string; reminder_time: string; is_enabled: boolean | null };
 
 /** Rhythms are personal: every one the user has, whichever workspace is open. */
 export async function listRhythms(userId: string): Promise<Result<Rhythm[]>> {
-  const { data, error } = await supabase
-    .from('weekly_rhythm_templates')
-    .select('id, name, description, weekly_rhythm_tasks(id, title, day_of_week, task_reminders(reminder_time, is_enabled))')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) return fail(error.message);
-  return {
-    ok: true,
-    data: ((data ?? []) as unknown as TemplateRow[]).map((r) => ({
+  return ok(
+    newestFirst(local().where<TemplateRow>('weekly_rhythm_templates', { user_id: userId }), 'created_at').map((r) => ({
       id: r.id,
       name: r.name,
-      description: r.description,
-      tasks: r.weekly_rhythm_tasks.map(
-        (t): RhythmTask => ({
+      description: r.description ?? null,
+      tasks: local()
+        .where<Omit<RhythmTask, 'reminder_time'>>('weekly_rhythm_tasks', { template_id: r.id })
+        .map((t) => ({
           id: t.id,
           title: t.title,
           day_of_week: t.day_of_week,
-          reminder_time: t.task_reminders.find((m) => m.is_enabled !== false)?.reminder_time ?? null,
-        }),
-      ),
+          reminder_time:
+            local()
+              .where<ReminderRow>('task_reminders', { rhythm_task_id: t.id })
+              .find((m) => m.is_enabled !== false)?.reminder_time ?? null,
+        })),
     })),
-  };
+  );
 }
 
 export async function listRhythmLogs(userId: string, dateKey: string): Promise<Result<string[]>> {
-  const { data, error } = await supabase
-    .from('weekly_rhythm_logs')
-    .select('rhythm_task_id')
-    .eq('user_id', userId)
-    .eq('completed_at', dateKey);
-  if (error) return fail(error.message);
-  return { ok: true, data: (data ?? []).map((l) => l.rhythm_task_id as string) };
+  return ok(
+    local()
+      .where<{ rhythm_task_id: string }>('weekly_rhythm_logs', { user_id: userId, completed_at: dateKey })
+      .map((l) => l.rhythm_task_id),
+  );
 }
 
 export async function setRhythmDone(userId: string, taskId: string, dateKey: string, isDone: boolean): Promise<Result> {
-  const { error } = isDone
-    ? await supabase
-        .from('weekly_rhythm_logs')
-        .upsert(
-          { user_id: userId, rhythm_task_id: taskId, completed_at: dateKey },
-          { onConflict: 'user_id,rhythm_task_id,completed_at', ignoreDuplicates: true },
-        )
-    : await supabase
-        .from('weekly_rhythm_logs')
-        .delete()
-        .eq('user_id', userId)
-        .eq('rhythm_task_id', taskId)
-        .eq('completed_at', dateKey);
-  return error ? fail(error.message) : done;
+  const key = { user_id: userId, rhythm_task_id: taskId, completed_at: dateKey };
+  const label = `Habit "${local().get<{ title: string }>('weekly_rhythm_tasks', taskId)?.title ?? 'check-off'}"`;
+  const logs = local().where<{ id: string }>('weekly_rhythm_logs', key);
+  if (isDone && logs.length === 0) local().insert('weekly_rhythm_logs', { id: newId(), ...key }, label);
+  if (!isDone) for (const l of logs) local().remove('weekly_rhythm_logs', l.id, label);
+  return done;
 }
 
 export async function saveRhythm(
   input: { existing: Rhythm | null; workspaceId: string; name: string; lines: RhythmLine[] },
   userId: string,
 ): Promise<Result> {
-  let templateId = input.existing?.id;
-  if (templateId) {
-    const { error } = await supabase.from('weekly_rhythm_templates').update({ name: input.name.trim() }).eq('id', templateId);
-    if (error) return fail(error.message);
-  } else {
-    const { data, error } = await supabase
-      .from('weekly_rhythm_templates')
-      .insert({ user_id: userId, workspace_id: input.workspaceId, name: input.name.trim() })
-      .select('id')
-      .single();
-    if (error) return fail(error.message);
-    templateId = data.id as string;
+  const name = input.name.trim();
+  const label = `Rhythm "${name}"`;
+  const templateId = input.existing?.id ?? newId();
+  if (!input.existing) {
+    local().insert(
+      'weekly_rhythm_templates',
+      { id: templateId, user_id: userId, workspace_id: input.workspaceId, name, created_at: new Date().toISOString() },
+      label,
+    );
+  } else if (name !== input.existing.name) {
+    local().update('weekly_rhythm_templates', templateId, { name }, label);
   }
 
   const { remove, insert, reminderChanges } = diffRhythmTasks(input.existing?.tasks ?? [], input.lines);
-  const reminders: { user_id: string; rhythm_task_id: string; type: string; reminder_time: string; is_enabled: boolean }[] = [];
-  const addReminder = (rhythm_task_id: string, reminder_time: string | null) => {
-    if (reminder_time) reminders.push({ user_id: userId, rhythm_task_id, type: 'alarm', reminder_time, is_enabled: true });
-  };
-
-  if (insert.length) {
-    const { data, error } = await supabase
-      .from('weekly_rhythm_tasks')
-      .insert(insert.map(({ title, day_of_week }) => ({ template_id: templateId, title, day_of_week })))
-      .select('id, title, day_of_week');
-    if (error) return fail(error.message);
-    for (const row of data ?? []) {
-      addReminder(row.id, insert.find((w) => w.title === row.title && w.day_of_week === row.day_of_week)?.reminder_time ?? null);
+  const remind = (rhythm_task_id: string, reminder_time: string | null) => {
+    if (reminder_time) {
+      local().insert('task_reminders', { id: newId(), user_id: userId, rhythm_task_id, type: 'alarm', reminder_time, is_enabled: true }, label);
     }
+  };
+  for (const { title, day_of_week, reminder_time } of insert) {
+    const id = newId();
+    local().insert('weekly_rhythm_tasks', { id, template_id: templateId, title, day_of_week }, label);
+    remind(id, reminder_time);
   }
-  if (reminderChanges.length) {
-    const { error } = await supabase.from('task_reminders').delete().in('rhythm_task_id', reminderChanges.map((r) => r.id));
-    if (error) return fail(error.message);
-    for (const r of reminderChanges) addReminder(r.id, r.reminder_time);
+  for (const { id, reminder_time } of reminderChanges) {
+    for (const r of local().where<ReminderRow>('task_reminders', { rhythm_task_id: id })) local().remove('task_reminders', r.id, label);
+    remind(id, reminder_time);
   }
-  if (reminders.length) {
-    const { error } = await supabase.from('task_reminders').insert(reminders);
-    if (error) return fail(error.message);
-  }
-  // Last, so a failure above never loses habits.
-  if (remove.length) {
-    const { error } = await supabase.from('weekly_rhythm_tasks').delete().in('id', remove);
-    if (error) return fail(error.message);
-  }
+  for (const id of remove) local().remove('weekly_rhythm_tasks', id, label);
   return done;
 }
 
 export async function deleteRhythm(id: string): Promise<Result> {
-  const { data, error } = await supabase.from('weekly_rhythm_templates').delete().eq('id', id).select('id');
-  if (error) return fail(error.message);
-  return data?.length ? done : fail('Rhythm not found');
+  const rhythm = local().get<TemplateRow>('weekly_rhythm_templates', id);
+  if (!rhythm) return fail('Rhythm not found');
+  local().remove('weekly_rhythm_templates', id, `Rhythm "${rhythm.name}"`);
+  return done;
 }

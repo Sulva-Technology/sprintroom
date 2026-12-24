@@ -1,58 +1,41 @@
 /** Inbox, mirroring app/actions/notifications.ts. Rows are written only by DB triggers. */
 import type { InboxNotification } from '@/core/notifications';
-import { supabase } from '@/lib/supabase';
+import { local, me } from '@/offline';
 
-import type { Result } from './tasks';
+import { done, newestFirst, ok, type Result } from './result';
 
 export type InboxItem = InboxNotification & { actor_name: string | null; task_title: string | null };
 
+const LABEL = 'Marking the inbox read';
+
 export async function listNotifications(userId: string, workspaceId: string): Promise<Result<InboxItem[]>> {
-  const { data, error } = await supabase
-    .from('notifications')
-    .select('id, type, body, task_id, actor_id, read_at, created_at, tasks(title)')
-    .eq('user_id', userId)
-    .eq('workspace_id', workspaceId)
-    .order('created_at', { ascending: false })
-    .limit(100);
-  if (error) return { ok: false, error: error.message };
-
-  const actorIds = Array.from(new Set((data ?? []).map((n) => n.actor_id).filter(Boolean))) as string[];
-  const { data: actors } = actorIds.length
-    ? await supabase.from('profiles').select('id, full_name, email').in('id', actorIds)
-    : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
-  const names = new Map((actors ?? []).map((a) => [a.id as string, (a.full_name || a.email) as string | null]));
-
-  return {
-    ok: true,
-    data: (data ?? []).map((n) => ({
-      id: n.id as string,
-      type: n.type as string,
-      body: (n.body as string | null) ?? null,
-      task_id: (n.task_id as string | null) ?? null,
-      actor_id: (n.actor_id as string | null) ?? null,
-      read_at: (n.read_at as string | null) ?? null,
-      created_at: n.created_at as string,
-      actor_name: n.actor_id ? names.get(n.actor_id as string) ?? null : null,
-      task_title: (n.tasks as unknown as { title?: string } | null)?.title ?? null,
-    })),
-  };
+  const rows = local().where<InboxNotification>('notifications', { user_id: userId, workspace_id: workspaceId });
+  return ok(
+    newestFirst(rows, 'created_at')
+      .slice(0, 100)
+      .map((n) => {
+        const actor = local().get<{ full_name: string | null; email: string | null }>('profiles', n.actor_id);
+        return {
+          ...n,
+          actor_name: actor?.full_name || actor?.email || null,
+          task_title: local().get<{ title: string }>('tasks', n.task_id)?.title ?? null,
+        };
+      }),
+  );
 }
 
-export async function markNotificationRead(id: string, userId: string): Promise<Result> {
-  const { error } = await supabase
-    .from('notifications')
-    .update({ read_at: new Date().toISOString() })
-    .eq('id', id)
-    .eq('user_id', userId);
-  return error ? { ok: false, error: error.message } : { ok: true, data: undefined };
+export async function countUnread(workspaceId: string): Promise<Result<number>> {
+  return ok(local().where('notifications', { user_id: me(), workspace_id: workspaceId, read_at: null }).length);
+}
+
+export async function markNotificationRead(id: string): Promise<Result> {
+  local().update('notifications', id, { read_at: new Date().toISOString() }, LABEL);
+  return done;
 }
 
 export async function markAllNotificationsRead(userId: string, workspaceId: string): Promise<Result> {
-  const { error } = await supabase
-    .from('notifications')
-    .update({ read_at: new Date().toISOString() })
-    .eq('user_id', userId)
-    .eq('workspace_id', workspaceId)
-    .is('read_at', null);
-  return error ? { ok: false, error: error.message } : { ok: true, data: undefined };
+  for (const n of local().where<{ id: string }>('notifications', { user_id: userId, workspace_id: workspaceId, read_at: null })) {
+    await markNotificationRead(n.id);
+  }
+  return done;
 }

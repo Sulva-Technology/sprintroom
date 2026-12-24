@@ -3,8 +3,9 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
+import { signIn as signInWith } from '@/api/auth';
 import { Body, Button, ErrorBanner, Field, Screen, Title } from '@/components/ui';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { space, useColors } from '@/lib/theme';
 
 export default function SignIn() {
@@ -19,11 +20,11 @@ export default function SignIn() {
   const signIn = async () => {
     setBusy(true);
     setError(null);
-    const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const res = await signInWith(email, password);
     setBusy(false);
     // On success the auth listener flips the guard and opens the app.
-    if (authError?.code === 'email_not_confirmed') router.push({ pathname: '/verify', params: { email: email.trim() } });
-    else if (authError) setError(authError.message);
+    if (res.ok && res.data.needsCode) router.push({ pathname: '/verify', params: { email: email.trim() } });
+    else if (!res.ok) setError(res.error);
   };
 
   return (

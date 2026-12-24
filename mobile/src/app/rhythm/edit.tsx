@@ -6,7 +6,7 @@ import { deleteRhythm, listRhythms, saveRhythm } from '@/api/rhythms';
 import { Button, Card, Chip, ChipRow, ErrorBanner, Field, Loading, Screen } from '@/components/ui';
 import { rhythmProblem, toLines, WEEK_ORDER, WEEKDAYS, type RhythmLine } from '@/core/rhythms';
 import { confirm } from '@/lib/confirm';
-import { syncRhythmReminders } from '@/lib/notify';
+import { ensureAlarmAccess } from '@/lib/alarms';
 import { space } from '@/lib/theme';
 import { useAction } from '@/lib/use-action';
 import { useData } from '@/lib/use-data';
@@ -40,12 +40,6 @@ export default function EditRhythm() {
   const change = (index: number, patch: Partial<RhythmLine>) =>
     setLines(lines.map((l, i) => (i === index ? { ...l, ...patch } : l)));
 
-  /** Reminders may need notification permission; ask now, while the reason is obvious. */
-  const resync = async () => {
-    const fresh = await listRhythms(userId);
-    if (fresh.ok) await syncRhythmReminders(fresh.data, { askPermission: true });
-  };
-
   const save = async () => {
     const problem = rhythmProblem(name, lines);
     if (problem) {
@@ -58,14 +52,14 @@ export default function EditRhythm() {
     }
     const res = await run('save', () => saveRhythm({ existing, workspaceId: activeWorkspaceId, name, lines }, userId));
     if (!res.ok) return;
-    await resync();
+    // Ask now, while the reason is obvious. The alarms follow the saved rhythms by themselves.
+    if (lines.some((l) => l.reminder.trim())) await ensureAlarmAccess();
     router.back();
   };
 
   const remove = async () => {
     if (!existing || !(await confirm(`Delete ${existing.name}?`, 'Its history goes with it.', 'Delete'))) return;
     if (!(await run('delete', () => deleteRhythm(existing.id))).ok) return;
-    await resync();
     router.back();
   };
 

@@ -36,8 +36,7 @@ function MyDay() {
 
   const { data, error, loading, refreshing, reload } = useData(
     `tasks:${workspaceId}`,
-    () => listWorkspaceTasks(workspaceId),
-    [{ table: 'tasks', filter: `workspace_id=eq.${workspaceId}` }],
+    () => listWorkspaceTasks(workspaceId)
   );
 
   const todayKey = dateKeyInTimeZone(new Date(), profile?.timezone);

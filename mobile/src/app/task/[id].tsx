@@ -52,8 +52,7 @@ export default function TaskDetail() {
 
   const { data: task, error: loadError, loading, refreshing, reload, setData } = useData(
     `task:${id}`,
-    () => getTask(id),
-    [{ table: 'tasks', filter: `id=eq.${id}` }],
+    () => getTask(id)
   );
 
   useEffect(() => {
@@ -120,7 +119,7 @@ export default function TaskDetail() {
     run('priority', () => updateTaskFields(task.id, { priority }), () => setData({ ...task, priority }));
 
   const setOwner = (ownerId: string | null) =>
-    run('owner', () => assignOwner(task.id, ownerId, userId), () => setData({ ...task, owner_id: ownerId }));
+    run('owner', () => assignOwner(task.id, ownerId), () => setData({ ...task, owner_id: ownerId }));
 
   const saveDeadline = async (value: string) => {
     const ok = await run('deadline', () => updateTaskFields(task.id, { deadline: value || null }));
@@ -312,6 +311,12 @@ export default function TaskDetail() {
         {editable ? (
           <>
             <Button label="Start focus session" onPress={startFocus} style={{ marginTop: space.lg }} />
+            <Button
+              label="Set an alarm for this"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/alarm/edit', params: { taskId: task.id } })}
+              style={{ marginTop: space.sm }}
+            />
             {task.status !== 'done' ? (
               <Button
                 label="Mark done"

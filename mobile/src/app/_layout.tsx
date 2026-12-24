@@ -5,8 +5,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
+import { handleAlarmResponse } from '@/lib/alarms';
 import { configureNotifications } from '@/lib/notify';
 import { useColors } from '@/lib/theme';
+import { registerBackgroundSync } from '@/offline/background';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { WorkspaceProvider } from '@/providers/workspace';
 
@@ -17,6 +19,7 @@ function useNotificationRouting(enabled: boolean) {
   useEffect(() => {
     if (!enabled || Platform.OS === 'web') return;
     const open = (response: Notifications.NotificationResponse | null | undefined) => {
+      if (response) handleAlarmResponse(response);
       const url = response?.notification.request.content.data?.url;
       if (typeof url === 'string' && url.startsWith('/')) router.push(url as never);
     };
@@ -30,21 +33,17 @@ function useNotificationRouting(enabled: boolean) {
 }
 
 function RootNavigator() {
-  const { session, isLoading } = useAuth();
+  const { userId } = useAuth();
   const c = useColors();
-  const signedIn = Boolean(session);
+  const signedIn = userId !== null;
 
   useEffect(() => {
     void configureNotifications();
+    void registerBackgroundSync();
+    SplashScreen.hide();
   }, []);
 
-  useEffect(() => {
-    if (!isLoading) SplashScreen.hide();
-  }, [isLoading]);
-
   useNotificationRouting(signedIn);
-
-  if (isLoading) return null;
 
   return (
     <Stack
@@ -69,6 +68,8 @@ function RootNavigator() {
         <Stack.Screen name="rhythms" options={{ title: 'Rhythms', headerBackTitle: 'Back' }} />
         <Stack.Screen name="rhythm/edit" options={{ title: 'Rhythm', presentation: 'modal' }} />
         <Stack.Screen name="finances" options={{ title: 'Finances', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="alarm/edit" options={{ title: 'Alarm', presentation: 'modal' }} />
+        <Stack.Screen name="sync" options={{ title: 'Sync', headerBackTitle: 'Back' }} />
         <Stack.Screen name="account" options={{ title: 'Your account', headerBackTitle: 'Back' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="(tabs)">

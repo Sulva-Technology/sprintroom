@@ -105,8 +105,7 @@ function Finances() {
       if (!entries.ok) return entries;
       if (!projects.ok) return projects;
       return { ok: true as const, data: { entries: entries.data, projects: projects.data } };
-    },
-    [{ table: 'financial_entries', filter: `workspace_id=eq.${workspaceId}` }],
+    }
   );
 
   if (!data) return error ? <Screen edges={[]}><ErrorBanner message={error} /></Screen> : <Loading />;

@@ -1,8 +1,7 @@
 /**
- * Task reads and writes. Each write mirrors the web server action of the same
- * name (app/actions/tasks.ts): same columns, same activity rows, and the same
- * "ask for the row back" rule, because RLS turns a forbidden UPDATE/DELETE into
- * zero matched rows rather than an error.
+ * Task reads and writes, on the phone's own copy (src/offline). Each write
+ * sends the same columns and activity rows as the web server action of the same
+ * name (app/actions/tasks.ts); the sync engine delivers it when there is signal.
  */
 import {
   currentCycle,
@@ -13,113 +12,88 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from '@/core/tasks';
-import { supabase } from '@/lib/supabase';
+import { local, me, newId, syncNow } from '@/offline';
 
-export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
+import { done, fail, mayAdmin, mayEdit, newestFirst, ok, oldestFirst, VIEW_ONLY, type Result } from './result';
 
-const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
-const fail = (error: string): Result<never> => ({ ok: false, error });
-
-const TASK_COLUMNS =
-  'id, title, description, status, priority, deadline, project_id, workspace_id, owner_id, created_by, blocked_reason, estimate_pomodoros, completed_pomodoros, updated_at, created_at, cycle_id, parent_id';
+export type { Result } from './result';
 
 export type Project = { id: string; name: string; created_at: string };
 export type Member = { id: string; name: string; email: string; role: string };
 
 export type TaskWithProject = Task & { project_name: string | null };
 
+const NOT_FOUND = 'This task is no longer here. It may have been deleted.';
+
+const taskLabel = (title: string) => `Task "${title}"`;
+
+function withProject(task: Task): TaskWithProject {
+  return { ...task, project_name: local().get<{ name: string }>('projects', task.project_id)?.name ?? null };
+}
+
+export function logActivity(row: {
+  task_id: string | null;
+  project_id: string | null;
+  workspace_id: string | null;
+  type: string;
+  body: string | null;
+}) {
+  if (!mayEdit(row.workspace_id)) return;
+  local().insert('task_activity', { id: newId(), ...row, user_id: me(), created_at: new Date().toISOString() }, 'Activity entry');
+}
+
 export async function listWorkspaceTasks(workspaceId: string): Promise<Result<TaskWithProject[]>> {
-  const { data, error } = await supabase
-    .from('tasks')
-    .select(`${TASK_COLUMNS}, projects(name)`)
-    .eq('workspace_id', workspaceId)
-    .order('updated_at', { ascending: false })
-    .limit(500);
-  if (error) return fail(error.message);
-  return ok(
-    (data ?? []).map((row) => {
-      const project = row.projects as unknown as { name: string } | null;
-      return { ...(row as unknown as Task), project_name: project?.name ?? null };
-    }),
-  );
+  return ok(newestFirst(local().where<Task>('tasks', { workspace_id: workspaceId }), 'updated_at').map(withProject));
 }
 
 /** Every task of one project or cycle. */
 export async function listTasksWhere(column: 'project_id' | 'cycle_id', id: string): Promise<Result<TaskWithProject[]>> {
-  const { data, error } = await supabase
-    .from('tasks')
-    .select(`${TASK_COLUMNS}, projects(name)`)
-    .eq(column, id)
-    .order('updated_at', { ascending: false })
-    .limit(500);
-  if (error) return fail(error.message);
-  return ok(
-    (data ?? []).map((row) => ({
-      ...(row as unknown as Task),
-      project_name: (row.projects as unknown as { name: string } | null)?.name ?? null,
-    })),
-  );
+  return ok(newestFirst(local().where<Task>('tasks', { [column]: id }), 'updated_at').map(withProject));
 }
 
 export async function getTask(id: string): Promise<Result<TaskWithProject>> {
-  const { data, error } = await supabase.from('tasks').select(`${TASK_COLUMNS}, projects(name)`).eq('id', id).maybeSingle();
-  if (error) return fail(error.message);
-  if (!data) return fail('Task not found');
-  const project = data.projects as unknown as { name: string } | null;
-  return ok({ ...(data as unknown as Task), project_name: project?.name ?? null });
+  let task = local().get<Task>('tasks', id);
+  if (!task) {
+    // A push notification can arrive before the task it is about.
+    await syncNow();
+    task = local().get<Task>('tasks', id);
+  }
+  return task ? ok(withProject(task)) : fail(NOT_FOUND);
 }
 
 export async function listProjects(workspaceId: string): Promise<Result<Project[]>> {
-  const { data, error } = await supabase
-    .from('projects')
-    .select('id, name, created_at')
-    .eq('workspace_id', workspaceId)
-    .order('created_at', { ascending: true });
-  if (error) return fail(error.message);
-  return ok((data ?? []) as Project[]);
+  return ok(oldestFirst(local().where<Project>('projects', { workspace_id: workspaceId }), 'created_at'));
 }
 
+type ProfileRow = { id: string; full_name: string | null; email: string | null };
+
 export async function listMembers(workspaceId: string): Promise<Result<Member[]>> {
-  const { data: rows, error } = await supabase
-    .from('workspace_members')
-    .select('user_id, role')
-    .eq('workspace_id', workspaceId);
-  if (error) return fail(error.message);
-  const ids = Array.from(new Set((rows ?? []).map((r) => r.user_id as string)));
-  if (ids.length === 0) return ok([]);
-  const { data: profiles } = await supabase.from('profiles').select('id, full_name, email').in('id', ids);
-  const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
   return ok(
-    (rows ?? []).map((r) => {
-      const p = byId.get(r.user_id as string);
-      return {
-        id: r.user_id as string,
-        name: (p?.full_name as string | null) || (p?.email as string | null) || 'Teammate',
-        email: (p?.email as string | null) ?? '',
-        role: r.role as string,
-      };
-    }),
+    local()
+      .where<{ user_id: string; role: string }>('workspace_members', { workspace_id: workspaceId })
+      .map((m) => {
+        const p = local().get<ProfileRow>('profiles', m.user_id);
+        return { id: m.user_id, name: p?.full_name || p?.email || 'Teammate', email: p?.email ?? '', role: m.role };
+      }),
   );
 }
 
+function change(id: string, values: Record<string, unknown>): Result {
+  const task = local().get<Task>('tasks', id);
+  if (!task) return fail(NOT_FOUND);
+  if (!mayEdit(task.workspace_id)) return fail(VIEW_ONLY);
+  local().update('tasks', id, values, taskLabel(task.title));
+  return done;
+}
+
 export async function updateTaskStatus(id: string, status: TaskStatus): Promise<Result> {
-  const { data, error } = await supabase.from('tasks').update({ status }).eq('id', id).select('id');
-  if (error) return fail(error.message);
-  if (!data || data.length === 0) return fail('Task not found, or you do not have permission to change it');
-  return ok(undefined);
+  return change(id, { status });
 }
 
 export async function markBlocked(id: string, reason: string): Promise<Result> {
   const trimmed = reason.trim();
   if (!trimmed) return fail('Reason is required');
-  const { data, error } = await supabase
-    .from('tasks')
-    .update({ status: 'blocked', blocked_reason: trimmed })
-    .eq('id', id)
-    .select('id');
-  if (error) return fail(error.message);
-  if (!data || data.length === 0) return fail('Task not found, or you do not have permission to change it');
-  return ok(undefined);
+  return change(id, { status: 'blocked', blocked_reason: trimmed });
 }
 
 export async function updateTaskFields(
@@ -142,40 +116,33 @@ export async function updateTaskFields(
       return fail('Invalid deadline');
     }
   }
-  const { data, error } = await supabase.from('tasks').update(patch).eq('id', id).select('id');
-  if (error) return fail(error.message);
-  if (!data || data.length === 0) return fail('Task not found, or you do not have permission to change it');
-  return ok(undefined);
+  return change(id, patch);
 }
 
 /** Assign or (with null) unassign, and log it to the activity feed like the web. */
-export async function assignOwner(id: string, ownerId: string | null, actorId: string): Promise<Result> {
-  const { data: task, error } = await supabase
-    .from('tasks')
-    .update({ owner_id: ownerId })
-    .eq('id', id)
-    .select('id, project_id, workspace_id')
-    .maybeSingle();
-  if (error) return fail(error.message);
-  if (!task) return fail('You do not have permission to assign this task');
-
-  // Best effort: the assignment already succeeded.
-  await supabase.from('task_activity').insert({
-    task_id: task.id,
-    project_id: task.project_id,
-    workspace_id: task.workspace_id,
-    user_id: actorId,
-    type: ownerId ? 'assigned' : 'unassigned',
-    body: ownerId,
-  });
-  return ok(undefined);
+export async function assignOwner(id: string, ownerId: string | null): Promise<Result> {
+  const res = change(id, { owner_id: ownerId });
+  const task = local().get<Task>('tasks', id);
+  if (res.ok && task) {
+    logActivity({
+      task_id: task.id,
+      project_id: task.project_id,
+      workspace_id: task.workspace_id,
+      type: ownerId ? 'assigned' : 'unassigned',
+      body: ownerId,
+    });
+  }
+  return res;
 }
 
 export async function deleteTask(id: string): Promise<Result> {
-  const { data, error } = await supabase.from('tasks').delete().eq('id', id).select('id');
-  if (error) return fail(error.message);
-  if (!data || data.length === 0) return fail('Task not found, or you do not have permission to delete it');
-  return ok(undefined);
+  const task = local().get<Task>('tasks', id);
+  if (!task) return fail(NOT_FOUND);
+  if (!mayAdmin(task.workspace_id) && task.created_by !== me()) {
+    return fail('Only workspace admins or the person who created this task can delete it.');
+  }
+  local().remove('tasks', id, taskLabel(task.title));
+  return done;
 }
 
 export type NewTask = {
@@ -199,10 +166,15 @@ export async function createTask(input: NewTask, userId: string): Promise<Result
   } catch {
     return fail('Invalid deadline');
   }
+  const project = local().get<{ workspace_id: string }>('projects', input.projectId);
+  if (!project) return fail('This project is no longer here. Pick another one.');
+  if (!mayEdit(project.workspace_id)) return fail(VIEW_ONLY);
 
-  const { data, error } = await supabase
-    .from('tasks')
-    .insert({
+  const id = newId();
+  local().insert(
+    'tasks',
+    {
+      id,
       project_id: input.projectId,
       title,
       description: input.description?.trim() || null,
@@ -212,14 +184,15 @@ export async function createTask(input: NewTask, userId: string): Promise<Result
       deadline,
       estimate_pomodoros: 0,
       ...(input.cycleId ? { cycle_id: input.cycleId } : {}),
-      // No user_id on tasks: authorship is created_by. workspace_id comes from
-      // the set_task_workspace_id trigger.
+      // No user_id on tasks: authorship is created_by.
       created_by: userId,
-    })
-    .select('id')
-    .single();
-  if (error) return fail(error.message);
-  return ok(data.id as string);
+      created_at: new Date().toISOString(),
+    },
+    taskLabel(title),
+    // Set by the set_task_workspace_id trigger, so shown here but never sent.
+    { workspace_id: project.workspace_id },
+  );
+  return ok(id);
 }
 
 /**
@@ -232,32 +205,20 @@ export async function quickAddTask(
   userId: string,
   timezone: string | null,
 ): Promise<Result<string>> {
-  const { data: projects, error: projectsError } = await supabase
-    .from('projects')
-    .select('id, name, created_at')
-    .eq('workspace_id', workspaceId);
-  if (projectsError) return fail(projectsError.message);
-
-  let projectId = pickDefaultProjectId((projects ?? []) as Project[]);
+  if (!title.trim()) return fail('Title is required');
+  if (!mayEdit(workspaceId)) return fail(VIEW_ONLY);
+  let projectId = pickDefaultProjectId(local().where<Project>('projects', { workspace_id: workspaceId }));
   if (!projectId) {
-    const { data: created, error } = await supabase
-      .from('projects')
-      .insert({ workspace_id: workspaceId, name: 'General', description: 'Default project for this workspace', created_by: userId })
-      .select('id')
-      .single();
-    if (error || !created) return fail(error?.message ?? 'Could not create a default project');
-    projectId = created.id as string;
+    projectId = newId();
+    local().insert(
+      'projects',
+      { id: projectId, workspace_id: workspaceId, name: 'General', description: 'Default project for this workspace', created_by: userId },
+      'Project "General"',
+    );
   }
-
-  const { data: openCycles } = await supabase
-    .from('cycles')
-    .select('id, starts_on, ends_on, completed_at')
-    .eq('workspace_id', workspaceId)
-    .is('completed_at', null);
   const running = currentCycle(
-    (openCycles ?? []) as { id: string; starts_on: string; ends_on: string; completed_at: string | null }[],
+    local().where<{ id: string; starts_on: string; ends_on: string; completed_at: string | null }>('cycles', { workspace_id: workspaceId }),
     dateKeyInTimeZone(new Date(), timezone),
   );
-
   return createTask({ projectId, title, status: 'today', ownerId: userId, cycleId: running?.id ?? null }, userId);
 }

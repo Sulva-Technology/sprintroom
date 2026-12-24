@@ -1,19 +1,20 @@
 /**
- * Focus sessions. Mirrors app/actions/focus.ts so a session started on the
- * phone is the same row the web focus tube shows, and vice versa.
+ * Focus sessions, on the phone's own copy, with the rules of app/actions/focus.ts:
  *
- * - One active session per user (a partial unique index enforces it).
+ * - One active session per user (a partial unique index enforces it; see
+ *   settleDuplicate in src/offline/sync.ts for when the web has one too).
  * - completed_pomodoros is incremented by the DB trigger
- *   process_focus_session_completion: never increment it here.
+ *   process_focus_session_completion: never send it.
  * - Every lifecycle change writes a task_activity row, like the web.
  */
 import { pausedSecondsToBank } from '@/core/focus';
-import { canEdit, type WorkspaceRole } from '@/core/workspace';
-import { supabase } from '@/lib/supabase';
+import type { Task } from '@/core/tasks';
+import { local, newId } from '@/offline';
 
-import type { Result } from './tasks';
+import { done, fail, mayEdit, newestFirst, ok, type Result } from './result';
+import { logActivity } from './tasks';
 
-export type FocusSession = {
+type SessionRow = {
   id: string;
   user_id: string;
   task_id: string | null;
@@ -25,230 +26,134 @@ export type FocusSession = {
   paused_at: string | null;
   total_paused_seconds: number | null;
   distractions_count: number | null;
-  task_title: string;
-  project_name: string;
 };
-
-const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
-const fail = (error: string): Result<never> => ({ ok: false, error });
+export type FocusSession = SessionRow & { task_title: string; project_name: string };
 
 const STALE_AFTER_MS = 3 * 60 * 60 * 1000;
+const LABEL = 'Focus session';
+const NOT_FOUND = 'Focus session not found';
 
-function normalize(row: Record<string, unknown>): FocusSession {
-  const task = row.tasks as { title?: string; project_id?: string; projects?: { name?: string } | null } | null;
+function describe(row: SessionRow): FocusSession {
+  const task = local().get<Task>('tasks', row.task_id);
+  const project = local().get<{ name: string }>('projects', row.project_id ?? task?.project_id);
   return {
-    id: row.id as string,
-    user_id: row.user_id as string,
-    task_id: (row.task_id as string | null) ?? null,
-    project_id: (row.project_id as string | null) ?? task?.project_id ?? null,
-    workspace_id: (row.workspace_id as string | null) ?? null,
-    status: row.status as string,
-    duration_minutes: (row.duration_minutes as number) || 25,
-    started_at: row.started_at as string,
-    paused_at: (row.paused_at as string | null) ?? null,
-    total_paused_seconds: (row.total_paused_seconds as number | null) ?? 0,
-    distractions_count: (row.distractions_count as number | null) ?? 0,
+    ...row,
+    duration_minutes: row.duration_minutes || 25,
+    paused_at: row.paused_at ?? null,
+    total_paused_seconds: row.total_paused_seconds ?? 0,
+    distractions_count: row.distractions_count ?? 0,
     task_title: task?.title || 'Instant Focus',
-    project_name: task?.projects?.name || 'No Project',
+    project_name: project?.name || 'No Project',
   };
 }
 
+const current = (s: FocusSession) => local().get<SessionRow>('focus_sessions', s.id);
+
 /** The user's running session, after abandoning any left running for 3h+ (same rule as the web). */
 export async function getActiveFocusSession(userId: string): Promise<Result<FocusSession | null>> {
-  const staleThreshold = new Date(Date.now() - STALE_AFTER_MS).toISOString();
-  await supabase
-    .from('focus_sessions')
-    .update({ status: 'abandoned', ended_at: new Date().toISOString() })
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .lte('started_at', staleThreshold);
-
-  const { data, error } = await supabase
-    .from('focus_sessions')
-    .select('*, tasks(title, project_id, projects(name))')
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .order('started_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) return fail(error.message);
-  return ok(data ? normalize(data) : null);
+  const active = newestFirst(local().where<SessionRow>('focus_sessions', { user_id: userId, status: 'active' }), 'started_at');
+  const stale = active.filter((s) => Date.now() - Date.parse(s.started_at) >= STALE_AFTER_MS);
+  for (const s of stale) {
+    local().update('focus_sessions', s.id, { status: 'abandoned', ended_at: new Date().toISOString() }, LABEL);
+  }
+  const running = active.find((s) => !stale.includes(s));
+  return ok(running ? describe(running) : null);
 }
 
-/**
- * Start a session, optionally on a task. Like the web's
- * createInstantFocusSession, it files the session under the ACTIVE workspace
- * (or the task's own workspace) and refuses viewers up front.
- */
+/** Start a session, optionally on a task, filed under the task's workspace or the active one. */
 export async function startFocusSession(opts: {
   userId: string;
   workspaceId: string;
-  role: WorkspaceRole | undefined;
   durationMinutes: number;
   taskId?: string | null;
 }): Promise<Result<FocusSession>> {
-  if (!canEdit(opts.role)) return fail('Viewers cannot start focus sessions in this workspace.');
-
   const existing = await getActiveFocusSession(opts.userId);
   if (existing.ok && existing.data) return ok(existing.data);
 
-  let workspaceId = opts.workspaceId;
-  let projectId: string | null = null;
-  if (opts.taskId) {
-    const { data: task } = await supabase.from('tasks').select('workspace_id, project_id').eq('id', opts.taskId).maybeSingle();
-    if (task) {
-      workspaceId = (task.workspace_id as string) ?? workspaceId;
-      projectId = (task.project_id as string) ?? null;
-    }
-  }
+  const task = local().get<Task>('tasks', opts.taskId);
+  const workspaceId = task?.workspace_id ?? opts.workspaceId;
+  if (!mayEdit(workspaceId)) return fail('Viewers cannot start focus sessions in this workspace.');
+  const now = new Date().toISOString();
+  const row = {
+    id: newId(),
+    user_id: opts.userId,
+    workspace_id: workspaceId,
+    task_id: task?.id ?? null,
+    project_id: task?.project_id ?? null,
+    status: 'active',
+    duration_minutes: opts.durationMinutes,
+    // Sent, not left to the server: it may only hear about this hours later.
+    started_at: now,
+    created_at: now,
+    paused_at: null,
+    total_paused_seconds: 0,
+    distractions_count: 0,
+  };
+  local().insert('focus_sessions', row, LABEL);
+  log(row, 'focus_session_started', 'Started a focus session');
+  return ok(describe(row));
+}
 
-  const { data, error } = await supabase
-    .from('focus_sessions')
-    .insert({
-      user_id: opts.userId,
-      workspace_id: workspaceId,
-      task_id: opts.taskId ?? null,
-      project_id: projectId,
-      status: 'active',
-      duration_minutes: opts.durationMinutes,
-    })
-    .select('*, tasks(title, project_id, projects(name))')
-    .single();
-  if (error) {
-    return fail(error.code === '42501' ? 'You do not have permission to start a focus session in this workspace.' : error.message);
-  }
-
-  if (opts.taskId) {
-    await supabase.from('task_activity').insert({
-      task_id: opts.taskId,
-      user_id: opts.userId,
-      workspace_id: workspaceId,
-      project_id: projectId,
-      type: 'focus_session_started',
-      body: 'Started a focus session',
-    });
-  }
-  return ok(normalize(data));
+function log(s: Pick<SessionRow, 'task_id' | 'workspace_id' | 'project_id'>, type: string, body: string) {
+  if (s.task_id) logActivity({ task_id: s.task_id, workspace_id: s.workspace_id, project_id: s.project_id, type, body });
 }
 
 export async function pauseFocusSession(session: FocusSession): Promise<Result<string>> {
-  if (session.status !== 'active' || session.paused_at) return fail('Session is not running');
+  const row = current(session);
+  if (!row) return fail(NOT_FOUND);
+  if (row.status !== 'active' || row.paused_at) return fail('Session is not running');
   const pausedAt = new Date().toISOString();
-  const { data, error } = await supabase
-    .from('focus_sessions')
-    .update({ paused_at: pausedAt })
-    .eq('id', session.id)
-    .eq('user_id', session.user_id)
-    .select('id');
-  if (error) return fail(error.message);
-  if (!data || data.length === 0) return fail('Focus session not found');
+  local().update('focus_sessions', row.id, { paused_at: pausedAt }, LABEL);
   return ok(pausedAt);
 }
 
 export async function resumeFocusSession(session: FocusSession): Promise<Result<number>> {
-  // Re-read so a pause started on another device is banked correctly.
-  const { data: row } = await supabase
-    .from('focus_sessions')
-    .select('paused_at, total_paused_seconds')
-    .eq('id', session.id)
-    .eq('user_id', session.user_id)
-    .maybeSingle();
+  const row = current(session);
   if (!row?.paused_at) return fail('Session is not paused');
-  const total = ((row.total_paused_seconds as number | null) ?? 0) + pausedSecondsToBank(row.paused_at as string, Date.now());
-  const { error } = await supabase
-    .from('focus_sessions')
-    .update({ paused_at: null, total_paused_seconds: total })
-    .eq('id', session.id)
-    .eq('user_id', session.user_id);
-  if (error) return fail(error.message);
+  const total = (row.total_paused_seconds ?? 0) + pausedSecondsToBank(row.paused_at, Date.now());
+  local().update('focus_sessions', row.id, { paused_at: null, total_paused_seconds: total }, LABEL);
   return ok(total);
 }
 
 export async function incrementDistraction(session: FocusSession): Promise<Result<number>> {
-  const { data: row } = await supabase
-    .from('focus_sessions')
-    .select('distractions_count')
-    .eq('id', session.id)
-    .eq('user_id', session.user_id)
-    .maybeSingle();
-  if (!row) return fail('Focus session not found');
-  const next = ((row.distractions_count as number | null) ?? 0) + 1;
-  const { error } = await supabase
-    .from('focus_sessions')
-    .update({ distractions_count: next })
-    .eq('id', session.id)
-    .eq('user_id', session.user_id);
-  if (error) return fail(error.message);
+  const row = current(session);
+  if (!row) return fail(NOT_FOUND);
+  const next = (row.distractions_count ?? 0) + 1;
+  local().update('focus_sessions', row.id, { distractions_count: next }, LABEL);
   return ok(next);
 }
 
 /** Idempotent, like completeFocusSessionCore: a second call is a no-op. */
-export async function completeFocusSession(
-  session: FocusSession,
-  progressNote: string,
-  isMeaningful: boolean,
-): Promise<Result> {
-  const { data: row } = await supabase
-    .from('focus_sessions')
-    .select('status, distractions_count, tasks(status)')
-    .eq('id', session.id)
-    .maybeSingle();
-  if (!row) return fail('Session not found');
-  if (row.status === 'completed') return ok(undefined);
-
-  const { error } = await supabase
-    .from('focus_sessions')
-    .update({
+export async function completeFocusSession(session: FocusSession, progressNote: string, isMeaningful: boolean): Promise<Result> {
+  const row = current(session);
+  if (!row) return fail(NOT_FOUND);
+  if (row.status === 'completed') return done;
+  local().update(
+    'focus_sessions',
+    row.id,
+    {
       status: 'completed',
       ended_at: new Date().toISOString(),
       progress_note: progressNote,
       is_meaningful: isMeaningful,
       distractions_count: row.distractions_count ?? 0,
-    })
-    .eq('id', session.id)
-    .eq('user_id', session.user_id);
-  if (error) return fail(error.message);
-
-  const taskStatus = (row.tasks as unknown as { status?: string } | null)?.status;
-  if (session.task_id && (taskStatus === 'backlog' || taskStatus === 'today')) {
-    await supabase.from('tasks').update({ status: 'doing' }).eq('id', session.task_id);
+    },
+    LABEL,
+  );
+  const task = local().get<Task>('tasks', row.task_id);
+  if (task && (task.status === 'backlog' || task.status === 'today')) {
+    local().update('tasks', task.id, { status: 'doing' }, `Task "${task.title}"`);
   }
-
-  if (session.task_id) {
-    await supabase.from('task_activity').insert({
-      task_id: session.task_id,
-      user_id: session.user_id,
-      workspace_id: session.workspace_id,
-      project_id: session.project_id,
-      type: 'focus_session_completed',
-      body: `Completed a focus session. ${progressNote ? 'Note: ' + progressNote : ''}`,
-    });
-  }
-  return ok(undefined);
+  log(row, 'focus_session_completed', `Completed a focus session. ${progressNote ? 'Note: ' + progressNote : ''}`);
+  return done;
 }
 
 /** Idempotent, like cancelFocusSessionCore. */
 export async function cancelFocusSession(session: FocusSession): Promise<Result> {
-  const { data: row } = await supabase.from('focus_sessions').select('status').eq('id', session.id).maybeSingle();
-  if (!row) return fail('Session not found');
-  if (row.status !== 'active') return ok(undefined);
-
-  const { error } = await supabase
-    .from('focus_sessions')
-    .update({ status: 'cancelled', ended_at: new Date().toISOString() })
-    .eq('id', session.id)
-    .eq('user_id', session.user_id);
-  if (error) return fail(error.message);
-
-  if (session.task_id) {
-    await supabase.from('task_activity').insert({
-      task_id: session.task_id,
-      user_id: session.user_id,
-      workspace_id: session.workspace_id,
-      project_id: session.project_id,
-      type: 'focus_session_cancelled',
-      body: 'Cancelled focus session',
-    });
-  }
-  return ok(undefined);
+  const row = current(session);
+  if (!row) return fail(NOT_FOUND);
+  if (row.status !== 'active') return done;
+  local().update('focus_sessions', row.id, { status: 'cancelled', ended_at: new Date().toISOString() }, LABEL);
+  log(row, 'focus_session_cancelled', 'Cancelled focus session');
+  return done;
 }

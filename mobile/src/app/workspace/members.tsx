@@ -37,19 +37,15 @@ function Members() {
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const { busy, error, run } = useAction();
 
-  const { data, error: loadError, refreshing, reload } = useData(
-    `members:${workspaceId}`,
-    async () => {
-      const [members, invites] = await Promise.all([listMembers(workspaceId), listPendingInvites(workspaceId)]);
-      if (!members.ok) return members;
-      if (!invites.ok) return invites;
-      return { ok: true as const, data: { members: members.data, invites: invites.data } };
-    },
-    [{ table: 'workspace_members', filter: `workspace_id=eq.${workspaceId}` }],
+  // Members come from this phone; invites only the server has.
+  const { data: members, error: loadError, refreshing, reload } = useData(`members:${workspaceId}`, () => listMembers(workspaceId));
+  const { data: invites, error: invitesError, reload: reloadInvites } = useData(
+    `sent-invites:${workspaceId}`,
+    () => listPendingInvites(workspaceId),
+    { remote: true },
   );
 
-  if (!data) return loadError ? <Screen edges={[]}><ErrorBanner message={loadError} /></Screen> : <Loading />;
-  const { members, invites } = data;
+  if (!members) return loadError ? <Screen edges={[]}><ErrorBanner message={loadError} /></Screen> : <Loading />;
   const ownerCount = members.filter((m) => m.role === 'owner').length;
 
   const tellThem = (address: string) =>
@@ -62,7 +58,7 @@ function Members() {
     const res = await run('invite', () => inviteMember(workspaceId, address, inviteRole, members.map((m) => m.email), userId));
     if (!res.ok) return;
     setEmail('');
-    void reload();
+    void reloadInvites();
     void tellThem(address);
   };
 
@@ -159,8 +155,9 @@ function Members() {
         );
       })}
 
-      {invites.length > 0 ? <SectionHeader>{`Waiting to join · ${invites.length}`}</SectionHeader> : null}
-      {invites.map((i) => (
+      {invitesError ? <Body muted style={{ marginTop: space.lg }}>Pending invites: {invitesError}</Body> : null}
+      {invites?.length ? <SectionHeader>{`Waiting to join · ${invites.length}`}</SectionHeader> : null}
+      {invites?.map((i) => (
         <Card key={i.id} style={{ marginBottom: space.sm }}>
           <Body style={{ fontWeight: '600' }}>{i.email}</Body>
           <Body muted>{ROLE_LABELS[i.role]}</Body>
@@ -171,7 +168,7 @@ function Members() {
                 variant="secondary"
                 loading={busy === i.id}
                 onPress={async () => {
-                  if ((await run(i.id, () => cancelInvite(i.id))).ok) void reload();
+                  if ((await run(i.id, () => cancelInvite(i.id))).ok) void reloadInvites();
                 }}
                 style={{ flex: 1 }}
               />

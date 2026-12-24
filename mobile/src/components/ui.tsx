@@ -16,6 +16,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RingBar } from '@/components/ring-bar';
+import { SyncBanner } from '@/components/sync-banner';
 import { radius, space, useColors } from '@/lib/theme';
 
 export function Screen({
@@ -43,6 +45,8 @@ export function Screen({
           refreshControl={refreshControl}
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="automatic">
+          <RingBar />
+          <SyncBanner />
           {children}
         </ScrollView>
       ) : (
@@ -157,7 +161,7 @@ export function Chip({
 
 /** Scrolls sideways; `wrap` shows every chip at once, for short fixed sets. */
 export function ChipRow({ children, wrap }: { children: ReactNode; wrap?: boolean }) {
-  if (wrap) return <View style={[styles.chipRow, { flexWrap: 'wrap' }]}>{children}</View>;
+  if (wrap) return <View style={[styles.chipRow, { flexDirection: 'row', flexWrap: 'wrap' }]}>{children}</View>;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
       {children}

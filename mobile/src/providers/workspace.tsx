@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { oldestFirst, type Result } from '@/api/result';
 import { deviceTimeZone } from '@/core/tasks';
 import { pickActiveWorkspaceId, type WorkspaceRole } from '@/core/workspace';
-import { supabase } from '@/lib/supabase';
+import { useData } from '@/lib/use-data';
+import { local } from '@/offline';
 import { useAuth } from '@/providers/auth';
 
 const STORAGE_KEY = 'sprintroom.activeWorkspaceId';
@@ -28,36 +30,25 @@ type WorkspaceState = {
   reload: () => Promise<void>;
 };
 
-type LoadedWorkspaces = { memberships: Membership[]; profile: Profile | null; error: string | null };
+type LoadedWorkspaces = { memberships: Membership[]; profile: Profile | null };
 
 /** Memberships oldest-first (the fallback order the web uses) plus the profile. */
-async function loadWorkspaces(uid: string): Promise<LoadedWorkspaces> {
-  const [membersRes, profileRes] = await Promise.all([
-    supabase
-      .from('workspace_members')
-      .select('workspace_id, role, created_at, workspaces(name)')
-      .eq('user_id', uid)
-      .order('created_at', { ascending: true }),
-    supabase.from('profiles').select('id, full_name, email, avatar_url, timezone').eq('id', uid).maybeSingle(),
-  ]);
-  // Keep the profile's timezone current from the phone (the web does the same
-  // from the browser). Without it "today" is worked out in UTC.
-  let profile = (profileRes.data as Profile | null) ?? null;
-  const timezone = deviceTimeZone();
-  if (profile && profile.timezone !== timezone) {
-    const { error } = await supabase.from('profiles').update({ timezone }).eq('id', uid);
-    if (!error) profile = { ...profile, timezone };
-  }
+async function loadWorkspaces(uid: string): Promise<Result<LoadedWorkspaces>> {
+  const rows = local().where<{ workspace_id: string; role: WorkspaceRole; created_at: string }>('workspace_members', { user_id: uid });
   return {
-    error: membersRes.error?.message ?? null,
-    memberships: (membersRes.data ?? []).map((m) => {
-      const ws = m.workspaces as unknown as { name: string } | { name: string }[] | null;
-      const name = Array.isArray(ws) ? ws[0]?.name : ws?.name;
-      return { workspaceId: m.workspace_id as string, name: name ?? 'Workspace', role: m.role as WorkspaceRole };
-    }),
-    profile,
+    ok: true,
+    data: {
+      profile: local().get<Profile>('profiles', uid) ?? null,
+      memberships: oldestFirst(rows, 'created_at').map((m) => ({
+        workspaceId: m.workspace_id,
+        name: local().get<{ name: string }>('workspaces', m.workspace_id)?.name ?? 'Workspace',
+        role: m.role,
+      })),
+    },
   };
 }
+
+const NONE: Membership[] = [];
 
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
 
@@ -68,41 +59,19 @@ const WorkspaceContext = createContext<WorkspaceState | null>(null);
  */
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
-  const [memberships, setMemberships] = useState<Membership[]>([]);
   const [storedId, setStoredId] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
-  const [profile, setProfile] = useState<Profile | null>(null);
-  // Which user the loaded data belongs to: loading is "not yet loaded for this user".
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reloading, setReloading] = useState(false);
+  const { data, error, loading, refreshing, reload } = useData(userId ? `workspaces:${userId}` : null, () =>
+    loadWorkspaces(userId as string),
+  );
+  const memberships = data?.memberships ?? NONE;
+  const profile = data?.profile ?? null;
 
-  const apply = useCallback((uid: string, loaded: LoadedWorkspaces) => {
-    setError(loaded.error);
-    setMemberships(loaded.memberships);
-    setProfile(loaded.profile);
-    setLoadedFor(uid);
-  }, []);
-
+  // Keep the profile's timezone current from the phone (the web does the same
+  // from the browser). Without it "today" is worked out in UTC.
   useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    void loadWorkspaces(userId).then((loaded) => {
-      if (!cancelled) apply(userId, loaded);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, apply]);
-
-  const reload = useCallback(async () => {
-    if (!userId) return;
-    setReloading(true);
-    apply(userId, await loadWorkspaces(userId));
-    setReloading(false);
-  }, [userId, apply]);
-
-  const signedInData = Boolean(userId) && loadedFor === userId;
-  const isLoading = (Boolean(userId) && !signedInData) || reloading;
+    const timezone = deviceTimeZone();
+    if (profile && profile.timezone !== timezone) local().update('profiles', profile.id, { timezone }, 'Your time zone');
+  }, [profile]);
 
   const switchWorkspace = useCallback((id: string) => {
     localStorage.setItem(STORAGE_KEY, id);
@@ -110,23 +79,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<WorkspaceState>(() => {
-    // Never show the previous account's workspaces after a sign-out / sign-in.
-    const visible = signedInData ? memberships : [];
     const activeWorkspaceId = pickActiveWorkspaceId(
       storedId,
-      visible.map((m) => m.workspaceId),
+      memberships.map((m) => m.workspaceId),
     );
     return {
-      memberships: visible,
+      memberships,
       activeWorkspaceId,
-      activeWorkspace: visible.find((m) => m.workspaceId === activeWorkspaceId),
-      profile: signedInData ? profile : null,
-      isLoading,
+      activeWorkspace: memberships.find((m) => m.workspaceId === activeWorkspaceId),
+      profile,
+      isLoading: loading || refreshing,
       error,
       switchWorkspace,
       reload,
     };
-  }, [signedInData, memberships, storedId, profile, isLoading, error, switchWorkspace, reload]);
+  }, [memberships, storedId, profile, loading, refreshing, error, switchWorkspace, reload]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

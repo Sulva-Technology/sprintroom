@@ -13,7 +13,7 @@ import { useWorkspace } from '@/providers/workspace';
 export function InviteList({ showEmpty, onAccepted }: { showEmpty?: boolean; onAccepted?: () => void }) {
   const userId = useUserId();
   const { switchWorkspace, reload: reloadWorkspaces } = useWorkspace();
-  const { data, error: loadError, reload } = useData(`invites:${userId}`, listMyInvites);
+  const { data, error: loadError, reload } = useData(`invites:${userId}`, listMyInvites, { remote: true });
   const { busy, error, run } = useAction();
 
   const accept = async (id: string) => {

@@ -1,54 +1,28 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { countUnread } from '@/api/inbox';
 import { listRhythms } from '@/api/rhythms';
-import { syncRhythmReminders } from '@/lib/notify';
-import { supabase } from '@/lib/supabase';
+import { refreshAlarms } from '@/lib/alarms';
+import { armClock, armRhythms } from '@/lib/clock';
 import { useColors } from '@/lib/theme';
-import { useAuth } from '@/providers/auth';
+import { useData } from '@/lib/use-data';
+import { useUserId } from '@/providers/auth';
 import { FocusProvider } from '@/providers/focus';
 import { useWorkspace } from '@/providers/workspace';
 
-/** Live unread count for the Inbox badge. */
-function useUnreadCount(userId: string | null, workspaceId: string | undefined) {
-  const [count, setCount] = useState(0);
+/** Keeps this user's alarms, timers and habit reminders set, wherever they were last changed. */
+function useArmedAlarms(userId: string) {
+  const { data: rhythms } = useData(`rhythm-alarms:${userId}`, () => listRhythms(userId));
   useEffect(() => {
-    if (!userId || !workspaceId) return;
-    const load = async () => {
-      const { count: n } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('workspace_id', workspaceId)
-        .is('read_at', null);
-      setCount(n ?? 0);
-    };
-    void load();
-    const channel = supabase
-      .channel(`unread:${userId}:${workspaceId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => {
-        void load();
-      })
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [userId, workspaceId]);
-  return count;
-}
-
-/** Re-arm rhythm reminders at launch and on return, to pick up edits made on another device. */
-function useRhythmReminders(userId: string | null) {
+    if (rhythms) void armRhythms(rhythms);
+  }, [rhythms]);
   useEffect(() => {
-    if (!userId) return;
-    const sync = () =>
-      void listRhythms(userId).then((res) => {
-        if (res.ok) void syncRhythmReminders(res.data);
-      });
-    sync();
+    void armClock(userId).then(refreshAlarms);
+    // The clock, time zone or a permission may have changed while we were away.
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') sync();
+      if (state === 'active') void refreshAlarms();
     });
     return () => sub.remove();
   }, [userId]);
@@ -56,10 +30,12 @@ function useRhythmReminders(userId: string | null) {
 
 export default function TabsLayout() {
   const c = useColors();
-  const { userId } = useAuth();
+  const userId = useUserId();
   const { activeWorkspaceId } = useWorkspace();
-  useRhythmReminders(userId);
-  const unread = useUnreadCount(userId, activeWorkspaceId);
+  useArmedAlarms(userId);
+  const { data: unread = 0 } = useData(activeWorkspaceId ? `unread:${activeWorkspaceId}` : null, () =>
+    countUnread(activeWorkspaceId as string),
+  );
 
   return (
     <FocusProvider>

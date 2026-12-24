@@ -28,8 +28,7 @@ export default function ProjectScreen() {
       if (!project.ok) return project;
       if (!tasks.ok) return tasks;
       return { ok: true as const, data: { project: project.data, tasks: tasks.data } };
-    },
-    [{ table: 'tasks', filter: `project_id=eq.${id}` }],
+    }
   );
 
   if (!data) {

@@ -1,83 +1,76 @@
 /** What hangs off a task: comments, checklist, subtasks (app/actions/{task-details,hierarchy}.ts). */
-import { supabase } from '@/lib/supabase';
+import { local, newId } from '@/offline';
 
-import type { Result } from './tasks';
-
-const done: Result = { ok: true, data: undefined };
-const fail = (error: string): Result<never> => ({ ok: false, error });
+import { done, fail, mayEdit, ok, oldestFirst, VIEW_ONLY, type Result } from './result';
 
 export type TaskComment = { id: string; user_id: string | null; content: string; created_at: string };
-export type ChecklistItem = { id: string; title: string; is_completed: boolean };
-export type Subtask = { id: string; title: string; status: string };
+export type ChecklistItem = { id: string; title: string; is_completed: boolean; created_at: string };
+export type Subtask = { id: string; title: string; status: string; created_at: string };
 export type TaskExtras = { comments: TaskComment[]; checklist: ChecklistItem[]; subtasks: Subtask[] };
 
 export async function loadTaskExtras(taskId: string): Promise<Result<TaskExtras>> {
-  const [comments, checklist, subtasks] = await Promise.all([
-    supabase.from('task_comments').select('id, user_id, content, created_at').eq('task_id', taskId).order('created_at'),
-    supabase.from('task_checklist_items').select('id, title, is_completed').eq('task_id', taskId).order('created_at'),
-    supabase.from('tasks').select('id, title, status').eq('parent_id', taskId).order('created_at'),
-  ]);
-  const error = comments.error ?? checklist.error ?? subtasks.error;
-  if (error) return fail(error.message);
-  return {
-    ok: true,
-    data: {
-      comments: (comments.data ?? []) as TaskComment[],
-      checklist: (checklist.data ?? []) as ChecklistItem[],
-      subtasks: (subtasks.data ?? []) as Subtask[],
-    },
-  };
+  return ok({
+    comments: oldestFirst(local().where<TaskComment>('task_comments', { task_id: taskId }), 'created_at'),
+    checklist: oldestFirst(local().where<ChecklistItem>('task_checklist_items', { task_id: taskId }), 'created_at'),
+    subtasks: oldestFirst(local().where<Subtask>('tasks', { parent_id: taskId }), 'created_at'),
+  });
 }
 
 type TaskRef = { id: string; project_id: string; workspace_id: string | null };
 
-export async function addComment(task: TaskRef, content: string, userId: string): Promise<Result> {
-  const { error } = await supabase.from('task_comments').insert({
-    task_id: task.id,
-    workspace_id: task.workspace_id,
-    project_id: task.project_id,
-    user_id: userId,
-    content: content.trim(),
-  });
-  return error ? fail(error.message) : done;
+const clip = (text: string) => (text.length > 40 ? `${text.slice(0, 40)}…` : text);
+const now = () => new Date().toISOString();
+
+export async function addComment(task: TaskRef, text: string, userId: string): Promise<Result> {
+  if (!mayEdit(task.workspace_id)) return fail(VIEW_ONLY);
+  const content = text.trim();
+  local().insert(
+    'task_comments',
+    { id: newId(), task_id: task.id, workspace_id: task.workspace_id, project_id: task.project_id, user_id: userId, content, created_at: now() },
+    `Comment "${clip(content)}"`,
+  );
+  return done;
 }
 
 export async function deleteComment(id: string): Promise<Result> {
-  const { data, error } = await supabase.from('task_comments').delete().eq('id', id).select('id');
-  if (error) return fail(error.message);
-  return data?.length ? done : fail('You can only delete your own comments');
+  return local().remove('task_comments', id, 'Deleting a comment') ? done : fail('Comment not found');
 }
 
 export async function addChecklistItem(taskId: string, title: string): Promise<Result> {
-  const { error } = await supabase.from('task_checklist_items').insert({ task_id: taskId, title: title.trim(), is_completed: false });
-  return error ? fail(error.message) : done;
+  local().insert(
+    'task_checklist_items',
+    { id: newId(), task_id: taskId, title: title.trim(), is_completed: false, created_at: now() },
+    `Checklist item "${clip(title.trim())}"`,
+  );
+  return done;
 }
 
 export async function setChecklistItem(id: string, isCompleted: boolean): Promise<Result> {
-  const { data, error } = await supabase
-    .from('task_checklist_items')
-    .update({ is_completed: isCompleted })
-    .eq('id', id)
-    .select('id');
-  if (error) return fail(error.message);
-  return data?.length ? done : fail('You do not have permission to change this');
+  const updated = local().update('task_checklist_items', id, { is_completed: isCompleted }, 'Checklist change');
+  return updated ? done : fail('This item is no longer here');
 }
 
 export async function deleteChecklistItem(id: string): Promise<Result> {
-  const { data, error } = await supabase.from('task_checklist_items').delete().eq('id', id).select('id');
-  if (error) return fail(error.message);
-  return data?.length ? done : fail('You do not have permission to change this');
+  return local().remove('task_checklist_items', id, 'Checklist change') ? done : fail('This item is no longer here');
 }
 
 /** One level deep; the enforce_task_parent trigger is the authority. */
 export async function addSubtask(parent: TaskRef, title: string, userId: string): Promise<Result> {
-  const { error } = await supabase.from('tasks').insert({
-    project_id: parent.project_id,
-    parent_id: parent.id,
-    title: title.trim(),
-    status: 'backlog',
-    priority: 'medium',
-    created_by: userId,
-  });
-  return error ? fail(error.message) : done;
+  if (!mayEdit(parent.workspace_id)) return fail(VIEW_ONLY);
+  local().insert(
+    'tasks',
+    {
+      id: newId(),
+      project_id: parent.project_id,
+      parent_id: parent.id,
+      title: title.trim(),
+      status: 'backlog',
+      priority: 'medium',
+      created_by: userId,
+      created_at: now(),
+    },
+    `Subtask "${clip(title.trim())}"`,
+    { workspace_id: parent.workspace_id },
+  );
+  return done;
 }

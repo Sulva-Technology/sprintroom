@@ -4,14 +4,14 @@ import { KeyboardAvoidingView, Platform } from 'react-native';
 import { changePassword, deleteMyAccount, updateFullName } from '@/api/auth';
 import { Body, Button, Card, ErrorBanner, Field, Screen, SectionHeader } from '@/components/ui';
 import { passwordProblem } from '@/core/auth';
-import { supabase } from '@/lib/supabase';
 import { space } from '@/lib/theme';
 import { useAction } from '@/lib/use-action';
-import { useUserId } from '@/providers/auth';
+import { useAuth, useUserId } from '@/providers/auth';
 import { useWorkspace } from '@/providers/workspace';
 
 export default function Account() {
   const userId = useUserId();
+  const { signOut } = useAuth();
   const { profile, reload } = useWorkspace();
   const [nameDraft, setName] = useState<string | null>(null);
   const [password, setPassword] = useState('');
@@ -41,8 +41,7 @@ export default function Account() {
 
   const destroy = async () => {
     if (!(await run('delete', () => deleteMyAccount(profile?.avatar_url ?? null))).ok) return;
-    // The server session went with the account, so only this phone needs clearing.
-    await supabase.auth.signOut({ scope: 'local' });
+    await signOut();
   };
 
   return (

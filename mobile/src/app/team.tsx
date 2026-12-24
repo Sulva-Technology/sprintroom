@@ -33,11 +33,7 @@ function Team() {
   const { activeWorkspaceId, activeWorkspace } = useWorkspace();
   const workspaceId = activeWorkspaceId as string;
 
-  const { data, error, loading, refreshing, reload } = useData(`team:${workspaceId}`, () => loadTeamData(workspaceId), [
-    { table: 'tasks', filter: `workspace_id=eq.${workspaceId}` },
-    { table: 'focus_sessions', filter: `workspace_id=eq.${workspaceId}` },
-    { table: 'task_activity', filter: `workspace_id=eq.${workspaceId}` },
-  ]);
+  const { data, error, loading, refreshing, reload } = useData(`team:${workspaceId}`, () => loadTeamData(workspaceId));
 
   const names = useMemo(() => new Map((data?.members ?? []).map((m) => [m.id, m.name])), [data]);
   const taskTitles = useMemo(() => new Map((data?.tasks ?? []).map((t) => [t.id, t.title])), [data]);

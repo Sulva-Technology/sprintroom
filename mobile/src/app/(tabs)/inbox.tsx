@@ -22,8 +22,7 @@ function Inbox() {
 
   const { data, error: loadError, loading, refreshing, reload, setData } = useData(
     `inbox:${userId}:${workspaceId}`,
-    () => listNotifications(userId, workspaceId),
-    [{ table: 'notifications', filter: `user_id=eq.${userId}` }],
+    () => listNotifications(userId, workspaceId)
   );
   const items = data ?? [];
   const unread = unreadCount(items);
@@ -32,7 +31,7 @@ function Inbox() {
   const open = async (item: InboxItem) => {
     if (!item.read_at) {
       setData(items.map((n) => (n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n)));
-      const res = await markNotificationRead(item.id, userId);
+      const res = await markNotificationRead(item.id);
       if (!res.ok) setError(res.error);
     }
     if (item.task_id) router.push({ pathname: '/task/[id]', params: { id: item.task_id } });

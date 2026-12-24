@@ -7,12 +7,16 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { normalizeEmail } from '@/core/auth';
-import { supabase, supabaseKey, supabaseUrl } from '@/lib/supabase';
+import { db, supabase, supabaseKey, supabaseUrl } from '@/lib/supabase';
+import { local } from '@/offline';
 
-import type { Result } from './tasks';
+import { done, fail, failOnline, type Result } from './result';
 
-const done: Result = { ok: true, data: undefined };
-const fail = (error: string): Result<never> => ({ ok: false, error });
+export async function signIn(email: string, password: string): Promise<Result<{ needsCode: boolean }>> {
+  const { error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
+  if (error?.code === 'email_not_confirmed') return { ok: true, data: { needsCode: true } };
+  return error ? failOnline(error.message) : { ok: true, data: { needsCode: false } };
+}
 
 /** `needsCode` is false only when the project has email confirmation turned off. */
 export async function signUp(fullName: string, email: string, password: string): Promise<Result<{ needsCode: boolean }>> {
@@ -22,19 +26,19 @@ export async function signUp(fullName: string, email: string, password: string):
     // Same metadata as the web, so the profile and personal-workspace triggers behave identically.
     options: { data: { full_name: fullName.trim() } },
   });
-  if (error) return fail(error.message);
+  if (error) return failOnline(error.message);
   return { ok: true, data: { needsCode: !data.session } };
 }
 
 /** Confirms the address and signs in; the auth listener then opens the app. */
 export async function confirmSignUp(email: string, code: string): Promise<Result> {
   const { error } = await supabase.auth.verifyOtp({ email: normalizeEmail(email), token: code, type: 'email' });
-  return error ? fail(error.message) : done;
+  return error ? failOnline(error.message) : done;
 }
 
 export async function resendSignUpCode(email: string): Promise<Result> {
   const { error } = await supabase.auth.resend({ type: 'signup', email: normalizeEmail(email) });
-  return error ? fail(error.message) : done;
+  return error ? failOnline(error.message) : done;
 }
 
 /**
@@ -44,7 +48,7 @@ export async function resendSignUpCode(email: string): Promise<Result> {
  */
 export async function requestPasswordReset(email: string): Promise<Result> {
   const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email));
-  if (error && (error.status === 429 || error.status === 0 || error.status === undefined)) return fail(error.message);
+  if (error && (error.status === 429 || error.status === 0 || error.status === undefined)) return failOnline(error.message);
   return done;
 }
 
@@ -62,31 +66,30 @@ export function createPasswordReset(email: string) {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sprintroom.recovery' },
       });
       const { error } = await client.auth.verifyOtp({ email: normalizeEmail(email), token: code, type: 'recovery' });
-      if (error) return fail(error.message);
+      if (error) return failOnline(error.message);
       verified = client;
     }
     const { error } = await verified.auth.updateUser({ password });
-    if (error) return fail(error.message);
+    if (error) return failOnline(error.message);
     const { error: signInError } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
-    return signInError ? fail(signInError.message) : done;
+    return signInError ? failOnline(signInError.message) : done;
   };
 }
 
 export async function changePassword(password: string): Promise<Result> {
   const { error } = await supabase.auth.updateUser({ password });
-  return error ? fail(error.message) : done;
+  return error ? failOnline(error.message) : done;
 }
 
 export async function updateFullName(userId: string, fullName: string): Promise<Result> {
-  const { data, error } = await supabase.from('profiles').update({ full_name: fullName.trim() }).eq('id', userId).select('id');
-  if (error) return fail(error.message);
-  return data?.length ? done : fail('Could not update your profile');
+  const updated = local().update('profiles', userId, { full_name: fullName.trim() }, 'Your name');
+  return updated ? done : fail('Could not update your profile');
 }
 
 /** Permanently deletes the signed-in user. Rules live in delete_my_account(). */
 export async function deleteMyAccount(avatarUrl: string | null): Promise<Result> {
-  const { error } = await supabase.rpc('delete_my_account');
-  if (error) return fail(error.message);
+  const { error } = await db.rpc('delete_my_account');
+  if (error) return failOnline(error.message);
   // Best effort: the account is gone either way. The access token still owns the file until it expires.
   const file = avatarUrl?.split('/avatars/')[1]?.split('?')[0];
   if (file) await supabase.storage.from('avatars').remove([decodeURIComponent(file)]).catch(() => undefined);

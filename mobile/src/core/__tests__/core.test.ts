@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { addDaysToKey, deadlineShortcuts } from '../dates';
-import { computeFocusTimer, focusAlarms, pausedSecondsToBank } from '../focus';
+import { computeFocusTimer, focusWarningAt, pausedSecondsToBank } from '../focus';
 import { notificationTitle, unreadCount } from '../notifications';
 import { computeTeamPulse, describeActivity, initials, timeAgo } from '../pulse';
 import {
@@ -166,16 +166,9 @@ describe('computeFocusTimer', () => {
 });
 
 describe('focus alarms', () => {
-  it('schedules a one-minute warning and the end', () => {
-    expect(focusAlarms(10 * 60_000, 0)).toEqual([
-      { kind: 'warning', atMs: 9 * 60_000 },
-      { kind: 'end', atMs: 10 * 60_000 },
-    ]);
-  });
-  it('drops alarms already in the past', () => {
-    expect(focusAlarms(10 * 60_000, 9.5 * 60_000)).toEqual([{ kind: 'end', atMs: 10 * 60_000 }]);
-    expect(focusAlarms(10 * 60_000, 11 * 60_000)).toEqual([]);
-    expect(focusAlarms(null, 0)).toEqual([]);
+  it('warns a minute before the end, unless that has passed', () => {
+    expect(focusWarningAt(10 * 60_000, 0)).toBe(9 * 60_000);
+    expect(focusWarningAt(10 * 60_000, 9.5 * 60_000)).toBeNull();
   });
   it('banks pause time in whole seconds, never negative', () => {
     expect(pausedSecondsToBank('2026-12-20T10:00:00.000Z', Date.parse('2026-12-20T10:01:30.400Z'))).toBe(90);

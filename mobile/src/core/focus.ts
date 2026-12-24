@@ -83,18 +83,10 @@ export function pausedSecondsToBank(pausedAt: string, now: number): number {
   return Math.max(0, Math.round((now - new Date(pausedAt).getTime()) / 1000));
 }
 
-/**
- * The alarms to schedule for a running session: a one-minute warning (only if
- * more than a minute is left) and the end. Times already in the past are
- * dropped, so re-scheduling after a resume never fires a stale alarm.
- */
-export function focusAlarms(endsAtMs: number | null, now: number): { kind: 'warning' | 'end'; atMs: number }[] {
-  if (endsAtMs === null) return [];
-  const alarms: { kind: 'warning' | 'end'; atMs: number }[] = [];
-  const warningAt = endsAtMs - 60_000;
-  if (warningAt > now) alarms.push({ kind: 'warning', atMs: warningAt });
-  if (endsAtMs > now) alarms.push({ kind: 'end', atMs: endsAtMs });
-  return alarms;
+/** When to say "one minute left", or null if there is less than a minute to go. */
+export function focusWarningAt(endsAtMs: number, now: number): number | null {
+  const at = endsAtMs - 60_000;
+  return at > now ? at : null;
 }
 
 export const FOCUS_DURATIONS = [15, 25, 45, 60] as const;

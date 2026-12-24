@@ -15,12 +15,7 @@ function Projects() {
   const workspaceId = activeWorkspace!.workspaceId;
   const { data, error, loading, refreshing, reload } = useData(
     `projects:${workspaceId}`,
-    () => listProjectSummaries(workspaceId),
-    [
-      { table: 'projects', filter: `workspace_id=eq.${workspaceId}` },
-      { table: 'tasks', filter: `workspace_id=eq.${workspaceId}` },
-    ],
-  );
+    () => listProjectSummaries(workspaceId));
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>

@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 
 import { getActiveFocusSession, type FocusSession } from '@/api/focus';
 import { computeFocusTimer } from '@/core/focus';
-import { cancelFocusAlarms, scheduleFocusAlarms } from '@/lib/notify';
+import { dismissAlarm, setAlarmGroup } from '@/lib/alarms';
+import { cancelFocusWarning, scheduleFocusWarning } from '@/lib/notify';
 import { useData } from '@/lib/use-data';
 import { useUserId } from '@/providers/auth';
 
@@ -17,29 +18,32 @@ type FocusState = {
 const FocusContext = createContext<FocusState | null>(null);
 
 /**
- * The user's running focus session, kept live with Realtime so a session
- * started, paused or finished on the web shows up here too. Whenever its
- * timing changes, the OS alarms are re-scheduled to match.
+ * The user's running focus session, kept current by sync, so one started, paused
+ * or finished on the web shows up here too. Whenever its end moves, the alarm
+ * that will ring at that moment moves with it.
  */
 export function FocusProvider({ children }: { children: ReactNode }) {
   const userId = useUserId();
-  const { data, error, loading, reload, setData } = useData(
-    `focus:${userId}`,
-    () => getActiveFocusSession(userId),
-    [{ table: 'focus_sessions', filter: `user_id=eq.${userId}` }],
-  );
+  const { data, error, loading, reload, setData } = useData(`focus:${userId}`, () => getActiveFocusSession(userId));
   const session = data ?? null;
+  const known = data !== undefined;
+  const ringingId = useRef<string | null>(null);
 
   const timingKey = session
     ? `${session.id}|${session.status}|${session.paused_at ?? ''}|${session.total_paused_seconds ?? 0}|${session.duration_minutes}`
     : 'none';
 
   useEffect(() => {
+    if (!known) return;
     if (!session) {
-      void cancelFocusAlarms();
+      void cancelFocusWarning();
+      void setAlarmGroup('focus', []);
+      // Finished from the app or the web while it was ringing.
+      if (ringingId.current) void dismissAlarm(ringingId.current);
+      ringingId.current = null;
       return;
     }
-    const timer = computeFocusTimer({
+    const { endsAtMs } = computeFocusTimer({
       now: Date.now(),
       startedAt: session.started_at,
       durationMinutes: session.duration_minutes,
@@ -47,10 +51,28 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       pausedAt: session.paused_at,
       totalPausedSeconds: session.total_paused_seconds,
     });
-    void scheduleFocusAlarms(timer.endsAtMs, session.task_title);
+    const id = `focus-${session.id}`;
+    ringingId.current = id;
+    void scheduleFocusWarning(endsAtMs, session.task_title);
+    void setAlarmGroup(
+      'focus',
+      endsAtMs === null || endsAtMs <= Date.now()
+        ? []
+        : [
+            {
+              id,
+              title: 'Focus block finished',
+              body: `${session.task_title}: log your progress.`,
+              url: 'sprintroom://focus',
+              vibrate: true,
+              snoozeMinutes: 5,
+              at: endsAtMs,
+            },
+          ],
+    );
     // timingKey captures every field that moves the end time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timingKey]);
+  }, [timingKey, known]);
 
   return (
     <FocusContext.Provider
