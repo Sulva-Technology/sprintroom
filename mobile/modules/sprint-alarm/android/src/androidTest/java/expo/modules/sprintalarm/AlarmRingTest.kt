@@ -74,13 +74,14 @@ class AlarmRingTest {
     Thread.sleep(2_000)
     device.sleep()
     waitFor("the screen to go off") { !device.isScreenOn }
-    device.executeShellCommand("dumpsys deviceidle force-idle")
+    // Doze comes before the alarm: Android won't enter it with an alarm clock due soon.
+    val doze = device.executeShellCommand("dumpsys deviceidle force-idle")
+    assertEquals(doze, "IDLE", device.executeShellCommand("dumpsys deviceidle get deep").trim())
     val alarm = item("a", "Wake up", 8_000)
     AlarmScheduler.sync(context, "test", listOf(alarm))
     assertEquals(alarm.dueAt(), context.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime)
     Thread.sleep(3_000)
     assertFalse("the screen must still be off", device.isScreenOn)
-    assertEquals("IDLE", device.executeShellCommand("dumpsys deviceidle get deep").trim())
 
     waitFor("the alarm to ring") { AlarmService.ringing?.current?.id == "a" }
     val late = System.currentTimeMillis() - alarm.dueAt()!!

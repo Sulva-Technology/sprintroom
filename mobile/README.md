@@ -81,8 +81,8 @@ Day grouping, deadlines, focus timer and alarm maths, team pulse numbers, member
 rules, cycles, rhythms, finances, email codes, alarms and timers), the sync
 engine in `src/offline/`, and the offline writes in `src/api/`.
 
-`.github/workflows/mobile.yml` builds the real iPhone and Android apps on every
-push that touches `mobile/`. Its Android job also rings alarms on an emulator:
+On every push that touches `mobile/`, `.github/workflows/mobile-ios.yml` builds the
+real iPhone app and `mobile.yml` the Android one, then rings alarms on an emulator:
 asleep in Doze, snoozed, and after a restart with the phone still locked
 (`scripts/alarm-restart-test.sh`).
 
