@@ -23,11 +23,13 @@ wait_for() { # description, seconds, command...
   done
   echo "ok: $what"
 }
+# Not `grep -q`: it hangs up early, and pipefail then reports adb as failed.
+has() { grep -E "$1" > /dev/null; }
 running() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
-armed() { adb shell dumpsys alarm | grep -q "sprint-alarm:restart"; }
-ringing() { adb shell dumpsys activity services $PKG | grep -A15 AlarmService | grep -q "isForeground=true"; }
-audible() { adb shell dumpsys audio | grep -E "state:started" | grep -q "USAGE_ALARM"; }
-locked() { adb shell dumpsys user | grep -q "RUNNING_LOCKED"; }
+armed() { adb shell dumpsys alarm | has "expo.modules.sprintalarm.FIRE"; }
+ringing() { adb shell dumpsys activity services $PKG | grep -A15 AlarmService | has "isForeground=true"; }
+audible() { adb shell dumpsys audio | grep "state:started" | has "USAGE_ALARM"; }
+locked() { adb shell dumpsys user | has "RUNNING_LOCKED"; }
 
 ready
 adb root && sleep 3 && adb wait-for-device
@@ -38,7 +40,7 @@ sleep 15
 wait_for "the app opens and stays open" 10 running
 adb exec-out screencap -p > app.png
 
-at=$(( ($(adb shell date +%s | tr -d '\r') + 180) * 1000 ))
+at=$(( ($(adb shell date +%s | tr -d '\r') + 240) * 1000 ))
 json="[{\"group\":\"alarms\",\"item\":{\"id\":\"restart\",\"title\":\"After restart\",\"body\":\"Still here\",\"url\":\"\",\"snoozeMinutes\":9,\"at\":$at}}]"
 adb shell am force-stop $PKG   # so a cached copy can't overwrite the file
 uid=$(adb shell stat -c %u /data/user_de/0/$PKG | tr -d '\r')
@@ -57,7 +59,7 @@ ready
 adb root && sleep 3 && adb wait-for-device
 wait_for "the phone is waiting for its PIN" 60 locked
 wait_for "the alarm is set again after the restart" 60 armed
-wait_for "it rings before anyone unlocks the phone" 200 ringing
+wait_for "it rings before anyone unlocks the phone" 280 ringing
 wait_for "the alarm sound is playing" 10 audible
 wait_for "the user still hasn't unlocked it" 2 locked
 sleep 3

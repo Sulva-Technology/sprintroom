@@ -2,6 +2,7 @@ package expo.modules.sprintalarm
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
@@ -14,6 +15,7 @@ import androidx.test.uiautomator.Until
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -67,24 +69,32 @@ class AlarmRingTest {
     .any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
 
   @Test fun wakesASleepingPhoneAndRingsUntilStopped() {
-    // Screen off and in Doze, as at 6 am on a bedside table.
-    device.sleep()
+    // Screen off and in Doze, as at 6 am on a bedside table. Unplugging wakes the screen, so it comes first.
     device.executeShellCommand("dumpsys battery unplug")
+    Thread.sleep(2_000)
+    device.sleep()
+    waitFor("the screen to go off") { !device.isScreenOn }
     device.executeShellCommand("dumpsys deviceidle force-idle")
-    val alarm = item("a", "Wake up", 6_000)
+    val alarm = item("a", "Wake up", 8_000)
     AlarmScheduler.sync(context, "test", listOf(alarm))
     assertEquals(alarm.dueAt(), context.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime)
+    Thread.sleep(3_000)
+    assertFalse("the screen must still be off", device.isScreenOn)
+    assertEquals("IDLE", device.executeShellCommand("dumpsys deviceidle get deep").trim())
 
     waitFor("the alarm to ring") { AlarmService.ringing?.current?.id == "a" }
     val late = System.currentTimeMillis() - alarm.dueAt()!!
     assertTrue("rang $late ms late", late in 0..3_000)
     waitFor("the alarm sound") { alarmSoundPlaying() }
     waitFor("the screen to light up") { device.isScreenOn }
-    assertNotNull("title on the alarm screen", device.wait(Until.findObject(By.text("Wake up")), 10_000))
+    waitFor("the full-screen alarm") { AlarmActivity.showing != null }
+    assertNotNull("Stop on the alarm screen", device.wait(Until.findObject(By.text("Stop")), 10_000))
+    assertNotNull("title on the alarm screen", device.findObject(By.text("Wake up")))
 
     // Back doesn't hide it.
     device.pressBack()
     Thread.sleep(1_000)
+    assertNotNull("back closed the alarm screen", AlarmActivity.showing)
     assertNotNull("back hid the alarm", device.findObject(By.text("Stop")))
 
     device.wait(Until.findObject(By.text("Stop")), 10_000).click()
@@ -105,6 +115,18 @@ class AlarmRingTest {
 
     AlarmScheduler.cancelSnooze(context, "a")
     assertTrue(AlarmScheduler.items(context).isEmpty())
+  }
+
+  /** While the phone is in use Android shows a banner instead of the full page. */
+  @Test fun stopOnTheBannerSilencesIt() {
+    AlarmScheduler.sync(context, "test", listOf(item("a", "Banner", 3_000)))
+    waitFor("the alarm to ring") { AlarmService.ringing != null }
+    val manager = context.getSystemService(NotificationManager::class.java)
+    waitFor("the notification") { manager.activeNotifications.any { it.id == AlarmNotifications.RINGING_ID } }
+    val banner = manager.activeNotifications.first { it.id == AlarmNotifications.RINGING_ID }.notification
+    assertEquals(listOf("Stop", "Snooze"), banner.actions.map { it.title.toString() })
+    banner.actions[0].actionIntent.send()
+    waitFor("silence") { AlarmService.ringing == null && !alarmSoundPlaying() }
   }
 
   @Test fun secondAlarmTakesOverFromTheFirst() {
