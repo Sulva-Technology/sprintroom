@@ -26,3 +26,11 @@ export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer';
 export function canEdit(role: WorkspaceRole | string | undefined | null): boolean {
   return role === 'owner' || role === 'admin' || role === 'member';
 }
+
+/** The 1-2 letter badge the web stores in workspaces.initial. */
+export function workspaceInitial(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'W';
+  const letters = words.length > 1 ? Array.from(words[0])[0] + Array.from(words[1])[0] : Array.from(words[0])[0];
+  return letters.toUpperCase();
+}

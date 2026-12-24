@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
@@ -22,7 +22,8 @@ export default function SignIn() {
     const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     // On success the auth listener flips the guard and opens the app.
-    if (authError) setError(authError.message);
+    if (authError?.code === 'email_not_confirmed') router.push({ pathname: '/verify', params: { email: email.trim() } });
+    else if (authError) setError(authError.message);
   };
 
   return (
@@ -54,6 +55,12 @@ export default function SignIn() {
           returnKeyType="go"
         />
         <Button label="Sign in" onPress={signIn} loading={busy} disabled={!email || !password} />
+        <Button
+          label="Forgot password?"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/reset-password', params: { email: email.trim() } })}
+          style={{ marginTop: space.sm }}
+        />
         <View style={styles.footer}>
           <Body muted>New to SprintRoom? </Body>
           <Link href="/sign-up" style={{ color: c.primary, fontWeight: '600', fontSize: 15 }}>

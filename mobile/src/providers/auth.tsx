@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { cancelFocusAlarms, syncRhythmReminders } from '@/lib/notify';
 import { supabase } from '@/lib/supabase';
 
 type AuthState = {
@@ -22,7 +23,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       setIsLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_OUT') {
+        // The next person on this phone must not get this account's alarms.
+        void cancelFocusAlarms();
+        void syncRhythmReminders([]);
+      }
       setSession(next);
       setIsLoading(false);
     });

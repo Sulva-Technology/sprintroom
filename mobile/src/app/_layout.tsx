@@ -55,14 +55,27 @@ function RootNavigator() {
         headerTitleStyle: { color: c.text },
         contentStyle: { backgroundColor: c.background },
       }}>
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={signedIn} redirectTo="sign-in">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="task/[id]" options={{ title: 'Task', headerBackTitle: 'Back' }} />
         <Stack.Screen name="task/new" options={{ title: 'New task', presentation: 'modal' }} />
+        <Stack.Screen name="project/[id]" options={{ title: 'Project', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="project/edit" options={{ title: 'Project', presentation: 'modal' }} />
+        <Stack.Screen name="workspace/new" options={{ title: 'New workspace', presentation: 'modal' }} />
+        <Stack.Screen name="workspace/members" options={{ title: 'Members', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="invites" options={{ title: 'Invites', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="team" options={{ title: 'Team pulse', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="cycle" options={{ title: 'Cycle', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="rhythms" options={{ title: 'Rhythms', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="rhythm/edit" options={{ title: 'Rhythm', presentation: 'modal' }} />
+        <Stack.Screen name="finances" options={{ title: 'Finances', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="account" options={{ title: 'Your account', headerBackTitle: 'Back' }} />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         <Stack.Screen name="sign-up" options={{ title: 'Create account', headerBackTitle: 'Sign in' }} />
+        <Stack.Screen name="verify" options={{ title: 'Confirm your email', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="reset-password" options={{ title: 'Reset password', headerBackTitle: 'Sign in' }} />
       </Stack.Protected>
     </Stack>
   );

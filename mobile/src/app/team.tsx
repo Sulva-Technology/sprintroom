@@ -46,8 +46,8 @@ function Team() {
   const openTask = (id: string) => router.push({ pathname: '/task/[id]', params: { id } });
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
-      <Title subtitle={activeWorkspace?.name}>Team pulse</Title>
+    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+      <Title>{activeWorkspace?.name}</Title>
       <ErrorBanner message={error} />
       {loading && !data ? <Loading /> : null}
 

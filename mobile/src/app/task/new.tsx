@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 
@@ -24,11 +24,12 @@ const NEW_TASK_STATUSES: TaskStatus[] = ['backlog', 'today', 'doing'];
 
 export default function NewTask() {
   const c = useColors();
+  const params = useLocalSearchParams<{ projectId?: string }>();
   const userId = useUserId();
   const { activeWorkspaceId, activeWorkspace, profile } = useWorkspace();
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [projectId, setProjectId] = useState<string | undefined>();
+  const [projectId, setProjectId] = useState<string | undefined>(params.projectId);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<TaskStatus>('today');
@@ -64,7 +65,8 @@ export default function NewTask() {
     return (
       <Screen edges={[]}>
         <ErrorBanner message={error} />
-        <Empty title="No projects yet" body="Use quick add on My Day: it creates a General project for you." />
+        <Empty title="No projects yet" body="Tasks live in projects. Create the first one." />
+        <Button label="New project" onPress={() => router.replace('/project/edit')} />
       </Screen>
     );
   }

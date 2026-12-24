@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { deviceTimeZone } from '@/core/tasks';
 import { pickActiveWorkspaceId, type WorkspaceRole } from '@/core/workspace';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
@@ -39,6 +40,14 @@ async function loadWorkspaces(uid: string): Promise<LoadedWorkspaces> {
       .order('created_at', { ascending: true }),
     supabase.from('profiles').select('id, full_name, email, avatar_url, timezone').eq('id', uid).maybeSingle(),
   ]);
+  // Keep the profile's timezone current from the phone (the web does the same
+  // from the browser). Without it "today" is worked out in UTC.
+  let profile = (profileRes.data as Profile | null) ?? null;
+  const timezone = deviceTimeZone();
+  if (profile && profile.timezone !== timezone) {
+    const { error } = await supabase.from('profiles').update({ timezone }).eq('id', uid);
+    if (!error) profile = { ...profile, timezone };
+  }
   return {
     error: membersRes.error?.message ?? null,
     memberships: (membersRes.data ?? []).map((m) => {
@@ -46,7 +55,7 @@ async function loadWorkspaces(uid: string): Promise<LoadedWorkspaces> {
       const name = Array.isArray(ws) ? ws[0]?.name : ws?.name;
       return { workspaceId: m.workspace_id as string, name: name ?? 'Workspace', role: m.role as WorkspaceRole };
     }),
-    profile: (profileRes.data as Profile | null) ?? null,
+    profile,
   };
 }
 

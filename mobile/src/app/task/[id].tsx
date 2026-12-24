@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, RefreshControl, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, Text, View } from 'react-native';
 
+import { getCurrentCycle } from '@/api/cycles';
 import {
   assignOwner,
   deleteTask,
@@ -14,6 +15,7 @@ import {
   type Member,
 } from '@/api/tasks';
 import { Body, Button, Card, Chip, ChipRow, ErrorBanner, Field, Loading, Screen, SectionHeader } from '@/components/ui';
+import { TaskExtras } from '@/components/task-extras';
 import { deadlineShortcuts } from '@/core/dates';
 import {
   dateKeyInTimeZone,
@@ -27,6 +29,7 @@ import {
   type TaskStatus,
 } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
+import { confirm } from '@/lib/confirm';
 import { useData } from '@/lib/use-data';
 import { priorityColor, space, statusColor, useColors } from '@/lib/theme';
 import { useUserId } from '@/providers/auth';
@@ -58,6 +61,11 @@ export default function TaskDetail() {
     void listMembers(task.workspace_id).then((res) => res.ok && setMembers(res.data));
   }, [task?.workspace_id]);
 
+  const todayKey = dateKeyInTimeZone(new Date(), profile?.timezone);
+  const { data: cycle } = useData(task?.workspace_id ? `task-cycle:${task.workspace_id}:${todayKey}` : null, () =>
+    getCurrentCycle(task?.workspace_id as string, todayKey),
+  );
+
   if (loading && !task) return <Loading />;
   if (!task) {
     return (
@@ -72,7 +80,6 @@ export default function TaskDetail() {
   const deadlineDraft = deadlineEdit ?? (task.deadline ? task.deadline.slice(0, 10) : '');
   const role = memberships.find((m) => m.workspaceId === task.workspace_id)?.role;
   const editable = canEdit(role);
-  const todayKey = dateKeyInTimeZone(new Date(), profile?.timezone);
   const owner = members.find((m) => m.id === task.owner_id);
 
   const run = async (name: string, fn: () => Promise<{ ok: boolean; error?: string }>, optimistic?: () => void) => {
@@ -132,18 +139,13 @@ export default function TaskDetail() {
     }
   };
 
-  const remove = () =>
-    Alert.alert('Delete task?', `"${task.title}" will be removed for everyone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const ok = await run('delete', () => deleteTask(task.id));
-          if (ok) router.back();
-        },
-      },
-    ]);
+  const remove = async () => {
+    if (!(await confirm('Delete task?', `"${task.title}" will be removed for everyone.`, 'Delete'))) return;
+    if (await run('delete', () => deleteTask(task.id))) router.back();
+  };
+
+  const setCycle = (cycle_id: string | null) =>
+    run('cycle', () => updateTaskFields(task.id, { cycle_id }), () => setData({ ...task, cycle_id }));
 
   const startFocus = () => {
     // Focus sessions are filed under the active workspace; follow the task's.
@@ -285,6 +287,24 @@ export default function TaskDetail() {
           </>
         ) : null}
 
+        {cycle ? (
+          <>
+            <SectionHeader>{cycle.name}</SectionHeader>
+            <ChipRow>
+              <Chip
+                label="This cycle"
+                selected={task.cycle_id === cycle.id}
+                onPress={editable ? () => void setCycle(cycle.id) : undefined}
+              />
+              <Chip
+                label="Not in it"
+                selected={task.cycle_id !== cycle.id}
+                onPress={editable && task.cycle_id === cycle.id ? () => void setCycle(null) : undefined}
+              />
+            </ChipRow>
+          </>
+        ) : null}
+
         <Body muted style={{ marginTop: space.md }}>
           {task.completed_pomodoros ?? 0} focus session{task.completed_pomodoros === 1 ? '' : 's'} logged
         </Body>
@@ -301,13 +321,18 @@ export default function TaskDetail() {
                 style={{ marginTop: space.sm }}
               />
             ) : null}
-            <Button label="Delete task" variant="ghost" onPress={remove} loading={busy === 'delete'} style={{ marginTop: space.sm }} />
           </>
         ) : (
           <Body muted style={{ marginTop: space.lg }}>
             You have view-only access in this workspace.
           </Body>
         )}
+
+        <TaskExtras task={task} members={members} editable={editable} />
+
+        {editable ? (
+          <Button label="Delete task" variant="ghost" onPress={remove} loading={busy === 'delete'} style={{ marginTop: space.xl }} />
+        ) : null}
       </Screen>
     </KeyboardAvoidingView>
   );

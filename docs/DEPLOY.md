@@ -87,6 +87,24 @@ select jobname, schedule, active from cron.job order by jobname;
 
 Expected: the four jobs above plus the DB-native jobs from migrations (`process-due-focus-schedules`, `rollover-ended-cycles`), all `active = true`.
 
+### Mobile sign-up and password reset
+
+The mobile app confirms accounts and resets passwords with a code from the
+email, so nothing opens a browser. In the Supabase dashboard, under
+Authentication → Emails → Templates, add this line to both **Confirm signup** and
+**Reset password**:
+
+```html
+<p>Using the mobile app? Your code is <strong>{{ .Token }}</strong></p>
+```
+
+Keep the existing `{{ .ConfirmationURL }}` link: the web app still uses it.
+Email needs custom SMTP in production, because Supabase's built-in sender is
+heavily rate-limited.
+
+Check it: create an account in the app; the email shows a code and the app
+accepts it.
+
 ### Mobile push
 
 `send-mobile-push` delivers new inbox notifications to phones running the
@@ -95,7 +113,7 @@ and the cron job above. No extra secret is required; set `EXPO_ACCESS_TOKEN`
 on the function only if "Enhanced push security" is turned on for the Expo
 project (`npx supabase secrets set EXPO_ACCESS_TOKEN=...`).
 
-Check it: sign in on a phone build, turn on **You → Inbox push**, have someone
+Check it: sign in on a phone build, turn on **More → Inbox push**, have someone
 assign you a task, and within a minute the phone shows it. The function's JSON
 response (`claimed`, `sent`, `removedTokens`) is in the function logs.
 

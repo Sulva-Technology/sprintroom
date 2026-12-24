@@ -5,10 +5,13 @@ import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { focusAlarms } from '@/core/focus';
+import { rhythmReminders, type Rhythm } from '@/core/rhythms';
 import { supabase } from '@/lib/supabase';
 
 const FOCUS_CHANNEL = 'focus';
 const DEFAULT_CHANNEL = 'default';
+const RHYTHM_CHANNEL = 'rhythms';
+const RHYTHM_ID_PREFIX = 'rhythm-';
 const FOCUS_IDS_KEY = 'sprintroom.focusAlarmIds';
 const PUSH_TOKEN_KEY = 'sprintroom.expoPushToken';
 
@@ -37,6 +40,11 @@ export async function configureNotifications() {
       name: 'Inbox',
       description: 'Assignments, comments and blockers from your team',
       importance: AndroidImportance.DEFAULT,
+    });
+    await Notifications.setNotificationChannelAsync(RHYTHM_CHANNEL, {
+      name: 'Rhythm reminders',
+      description: 'Weekly reminders for the habits you set a time for',
+      importance: AndroidImportance.HIGH,
     });
   }
 }
@@ -90,6 +98,45 @@ export async function cancelFocusAlarms() {
   } catch {
     // A corrupt entry just means there is nothing valid to cancel.
   }
+}
+
+async function replaceRhythmReminders(rhythms: Rhythm[], askPermission: boolean) {
+  const wanted = rhythmReminders(rhythms);
+  const pending = await Notifications.getAllScheduledNotificationsAsync();
+  for (const n of pending) {
+    if (n.identifier.startsWith(RHYTHM_ID_PREFIX)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+  }
+  if (wanted.length === 0) return;
+  const allowed = askPermission
+    ? await ensureNotificationPermission()
+    : (await Notifications.getPermissionsAsync()).granted;
+  if (!allowed) return;
+  for (const r of wanted) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: `${RHYTHM_ID_PREFIX}${r.weekday}-${r.hour}-${r.minute}`,
+      content: { title: 'Rhythm reminder', body: r.body, sound: true, data: { url: '/rhythms' } },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+        weekday: r.weekday,
+        hour: r.hour,
+        minute: r.minute,
+        channelId: RHYTHM_CHANNEL,
+      },
+    });
+  }
+}
+
+let rhythmQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Hand every rhythm reminder to the OS as a weekly notification, so they fire
+ * with the app closed and no server involved. Calls queue up: two overlapping
+ * syncs could otherwise cancel each other's reminders.
+ */
+export function syncRhythmReminders(rhythms: Rhythm[], { askPermission = false } = {}): Promise<void> {
+  if (Platform.OS === 'web') return Promise.resolve();
+  rhythmQueue = rhythmQueue.then(() => replaceRhythmReminders(rhythms, askPermission)).catch(() => undefined);
+  return rhythmQueue;
 }
 
 function easProjectId(): string | undefined {

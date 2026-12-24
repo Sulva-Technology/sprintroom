@@ -55,6 +55,8 @@ export type Task = {
   completed_pomodoros: number | null;
   updated_at: string | null;
   created_at: string | null;
+  cycle_id: string | null;
+  parent_id: string | null;
 };
 
 // lib/tasks/default-project.ts
@@ -150,6 +152,10 @@ export function dateKeyInTimeZone(now: Date, timeZone: string | null | undefined
   } catch {
     return format('UTC');
   }
+}
+
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
 // lib/cycles/cycle.ts

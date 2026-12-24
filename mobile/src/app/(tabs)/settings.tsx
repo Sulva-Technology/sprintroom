@@ -1,17 +1,20 @@
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { Body, Button, Card, ErrorBanner, Screen, SectionHeader, Title } from '@/components/ui';
+import { listMyInvites } from '@/api/workspaces';
+import { Body, Button, Card, ErrorBanner, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { cancelFocusAlarms, isPushRegistered, registerForPush, unregisterPush } from '@/lib/notify';
+import { ROLE_LABELS } from '@/core/members';
 import { supabase } from '@/lib/supabase';
 import { radius, space, useColors } from '@/lib/theme';
+import { useData } from '@/lib/use-data';
 import { useUserId } from '@/providers/auth';
 import { useWorkspace } from '@/providers/workspace';
 
-const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');
-
-const ROLE_LABELS: Record<string, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer' };
+/** Both stores ask for a privacy policy link; shown here once the build has one. */
+const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL;
 
 export default function Settings() {
   const c = useColors();
@@ -21,6 +24,8 @@ export default function Settings() {
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+
+  const { data: invites } = useData(`invites:${userId}`, listMyInvites);
 
   const togglePush = async (next: boolean) => {
     setPushBusy(true);
@@ -46,6 +51,18 @@ export default function Settings() {
   return (
     <Screen>
       <Title subtitle={profile?.email ?? undefined}>{profile?.full_name || 'Your account'}</Title>
+
+      {activeWorkspaceId ? (
+        <>
+          <Row title="Team pulse" detail="Who is focusing, blocked or overdue" onPress={() => router.push('/team')} />
+          <Row title="Cycle" detail="This week's commitment" onPress={() => router.push('/cycle')} />
+          <Row title="Rhythms" detail="Weekly habits and reminders" onPress={() => router.push('/rhythms')} />
+          <Row title="Finances" detail="Income and expenses" onPress={() => router.push('/finances')} />
+          <Row title="Members" detail="Invite people, change roles" onPress={() => router.push('/workspace/members')} />
+        </>
+      ) : null}
+      <Row title="Invites" detail="Workspaces you were invited to" badge={invites?.length} onPress={() => router.push('/invites')} />
+      <Row title="Your account" detail="Name, password, delete account" onPress={() => router.push('/account')} />
 
       <SectionHeader>Workspace</SectionHeader>
       <Card style={{ padding: 0 }}>
@@ -75,6 +92,8 @@ export default function Settings() {
         })}
       </Card>
 
+      <Button label="New workspace" variant="secondary" onPress={() => router.push('/workspace/new')} style={{ marginTop: space.sm }} />
+
       <SectionHeader>Notifications</SectionHeader>
       <Card>
         <View style={styles.switchRow}>
@@ -90,18 +109,9 @@ export default function Settings() {
         </Body>
       </Card>
 
-      {SITE_URL ? (
-        <>
-          <SectionHeader>More</SectionHeader>
-          <Button
-            label="Open SprintRoom on the web"
-            variant="secondary"
-            onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/dashboard`)}
-            accessibilityHint="Projects, rhythms, cycles and settings live on the website"
-          />
-        </>
+      {PRIVACY_URL ? (
+        <Button label="Privacy policy" variant="ghost" onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_URL)} />
       ) : null}
-
       <Button label="Sign out" variant="danger" onPress={signOut} loading={signingOut} style={{ marginTop: space.xl }} />
     </Screen>
   );

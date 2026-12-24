@@ -155,7 +155,9 @@ export function Chip({
   );
 }
 
-export function ChipRow({ children }: { children: ReactNode }) {
+/** Scrolls sideways; `wrap` shows every chip at once, for short fixed sets. */
+export function ChipRow({ children, wrap }: { children: ReactNode; wrap?: boolean }) {
+  if (wrap) return <View style={[styles.chipRow, { flexWrap: 'wrap' }]}>{children}</View>;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
       {children}
@@ -179,6 +181,80 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
           props.style,
         ]}
       />
+    </View>
+  );
+}
+
+/** A tappable line in a menu or list. */
+export function Row({
+  title,
+  detail,
+  badge,
+  onPress,
+  right,
+}: {
+  title: string;
+  detail?: string;
+  badge?: number;
+  onPress?: () => void;
+  right?: ReactNode;
+}) {
+  const c = useColors();
+  const body = (
+    <>
+      <View style={styles.flex}>
+        <Text style={[styles.rowTitle, { color: c.text }]}>{title}</Text>
+        {detail ? <Text style={{ color: c.textMuted, fontSize: 13 }}>{detail}</Text> : null}
+      </View>
+      {badge ? (
+        <View style={[styles.rowBadge, { backgroundColor: c.primary }]}>
+          <Text style={{ color: c.primaryText, fontSize: 12, fontWeight: '700' }}>{badge}</Text>
+        </View>
+      ) : null}
+      {right ?? (onPress ? <Text style={{ color: c.textMuted, fontSize: 20 }}>›</Text> : null)}
+    </>
+  );
+  const box = [styles.row, { backgroundColor: c.card, borderColor: c.border }];
+  if (!onPress) return <View style={box}>{body}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[title, detail, badge ? `${badge} new` : null].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={({ pressed }) => [...box, { opacity: pressed ? 0.8 : 1 }]}>
+      {body}
+    </Pressable>
+  );
+}
+
+export function Checkbox({ checked, label, onPress }: { checked: boolean; label: string; onPress?: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked, disabled: !onPress }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={!onPress}
+      style={styles.checkRow}>
+      <View style={[styles.checkBox, { borderColor: checked ? c.primary : c.textMuted, backgroundColor: checked ? c.primary : 'transparent' }]}>
+        {checked ? <Text style={{ color: c.primaryText, fontSize: 14, fontWeight: '700' }}>✓</Text> : null}
+      </View>
+      <Text style={[styles.body, styles.flex, { color: checked ? c.textMuted : c.text, textDecorationLine: checked ? 'line-through' : 'none' }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function ProgressBar({ percent }: { percent: number }) {
+  const c = useColors();
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: percent }}
+      style={{ height: 8, borderRadius: radius.pill, backgroundColor: c.chip, overflow: 'hidden' }}>
+      <View style={{ height: 8, width: `${percent}%`, backgroundColor: c.primary }} />
     </View>
   );
 }
@@ -228,6 +304,21 @@ export const styles = StyleSheet.create({
   chipRow: { gap: space.sm, paddingVertical: space.xs },
   label: { fontSize: 13, fontWeight: '600', marginBottom: space.xs },
   input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.md, fontSize: 16 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 56,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: space.sm,
+  },
+  rowTitle: { fontSize: 16, fontWeight: '600' },
+  rowBadge: { minWidth: 22, height: 22, borderRadius: radius.pill, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, flex: 1 },
+  checkBox: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', paddingVertical: space.xxl, gap: space.sm },
   emptyTitle: { fontSize: 17, fontWeight: '600' },
   banner: { padding: space.md, borderRadius: radius.md, marginBottom: space.md },

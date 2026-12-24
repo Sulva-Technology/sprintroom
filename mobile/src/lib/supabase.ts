@@ -9,8 +9,10 @@ const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 export const isSupabaseConfigured = Boolean(url && key);
+export const supabaseUrl = url ?? 'http://localhost:54321';
+export const supabaseKey = key ?? 'missing-key';
 
-export const supabase = createClient(url ?? 'http://localhost:54321', key ?? 'missing-key', {
+export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
     storage: localStorage,
     autoRefreshToken: true,

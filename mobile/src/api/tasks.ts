@@ -21,7 +21,7 @@ const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
 const fail = (error: string): Result<never> => ({ ok: false, error });
 
 const TASK_COLUMNS =
-  'id, title, description, status, priority, deadline, project_id, workspace_id, owner_id, created_by, blocked_reason, estimate_pomodoros, completed_pomodoros, updated_at, created_at';
+  'id, title, description, status, priority, deadline, project_id, workspace_id, owner_id, created_by, blocked_reason, estimate_pomodoros, completed_pomodoros, updated_at, created_at, cycle_id, parent_id';
 
 export type Project = { id: string; name: string; created_at: string };
 export type Member = { id: string; name: string; email: string; role: string };
@@ -41,6 +41,23 @@ export async function listWorkspaceTasks(workspaceId: string): Promise<Result<Ta
       const project = row.projects as unknown as { name: string } | null;
       return { ...(row as unknown as Task), project_name: project?.name ?? null };
     }),
+  );
+}
+
+/** Every task of one project or cycle. */
+export async function listTasksWhere(column: 'project_id' | 'cycle_id', id: string): Promise<Result<TaskWithProject[]>> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .select(`${TASK_COLUMNS}, projects(name)`)
+    .eq(column, id)
+    .order('updated_at', { ascending: false })
+    .limit(500);
+  if (error) return fail(error.message);
+  return ok(
+    (data ?? []).map((row) => ({
+      ...(row as unknown as Task),
+      project_name: (row.projects as unknown as { name: string } | null)?.name ?? null,
+    })),
   );
 }
 
@@ -107,7 +124,7 @@ export async function markBlocked(id: string, reason: string): Promise<Result> {
 
 export async function updateTaskFields(
   id: string,
-  fields: { title?: string; description?: string | null; priority?: TaskPriority; deadline?: string | null },
+  fields: { title?: string; description?: string | null; priority?: TaskPriority; deadline?: string | null; cycle_id?: string | null },
 ): Promise<Result> {
   const patch: Record<string, unknown> = {};
   if (fields.title !== undefined) {
@@ -117,6 +134,7 @@ export async function updateTaskFields(
   }
   if (fields.description !== undefined) patch.description = fields.description?.trim() || null;
   if (fields.priority !== undefined) patch.priority = fields.priority;
+  if (fields.cycle_id !== undefined) patch.cycle_id = fields.cycle_id;
   if (fields.deadline !== undefined) {
     try {
       patch.deadline = fields.deadline ? toDeadlineIso(fields.deadline) : null;
