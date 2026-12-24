@@ -1,33 +1,41 @@
 import { createClient } from '@/lib/supabase/server'
-import { getRhythms, getWeeklyRhythmLogs } from '@/app/actions/rhythm'
+import { getHabitLogs, getRhythms, getWeeklyRhythmLogs } from '@/app/actions/rhythm'
 import { WeeklyPlannerGrid } from '@/components/dashboard/weekly-planner-grid'
 import { RhythmSettingsDialog } from '@/components/dashboard/rhythm-settings-dialog'
 import { AiSuggestionsPanel } from '@/components/dashboard/ai-suggestions-panel'
 import { CheckCircle2, ListChecks, Repeat2, Sun } from 'lucide-react'
-import { startOfWeek, endOfWeek, format } from 'date-fns'
-import { calculateWeeklyRhythmSummary } from '@/lib/weekly-rhythm'
+import { startOfWeek, endOfWeek, format, parseISO } from 'date-fns'
+import { calculateWeeklyRhythmSummary, habitsFrom } from '@/lib/weekly-rhythm'
+import { dateKeyInTimeZone } from '@/lib/tasks/my-day'
+import { comebackLine, dayMoment, streakLabel } from '@/lib/habits'
+import { HabitChain } from '@/components/common/habit-chain'
+import { Quote } from '@/components/common/quote'
 
 export default async function RhythmsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  // Current week range
-  const today = new Date()
+  // Current week range, in the user's own time zone
+  const { data: profile } = await supabase.from('profiles').select('timezone').eq('id', user.id).single()
+  const todayKey = dateKeyInTimeZone(new Date(), profile?.timezone)
+  const today = parseISO(todayKey)
   const weekStart = startOfWeek(today, { weekStartsOn: 1 }) // Mon
   const weekEnd = endOfWeek(today, { weekStartsOn: 1 }) // Sun
   const weekStartStr = format(weekStart, 'yyyy-MM-dd')
   const weekEndStr = format(weekEnd, 'yyyy-MM-dd')
 
-  const [rhythms, logs] = await Promise.all([
+  const [rhythms, logs, history] = await Promise.all([
     getRhythms(),
-    getWeeklyRhythmLogs(weekStartStr, weekEndStr)
+    getWeeklyRhythmLogs(weekStartStr, weekEndStr),
+    getHabitLogs(todayKey),
   ])
   const summary = calculateWeeklyRhythmSummary({
     rhythms,
     logs,
-    today: format(today, 'yyyy-MM-dd'),
+    today: todayKey,
   })
+  const habits = habitsFrom(rhythms, history, todayKey, profile?.timezone)
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
@@ -41,8 +49,9 @@ export default async function RhythmsPage() {
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Weekly Rhythms</h1>
           </div>
           <p className="text-muted-foreground font-medium text-sm ml-12">
-            {format(weekStart, 'MMM d')} – {format(weekEnd, 'MMM d, yyyy')} · Your execution blueprint
+            {format(weekStart, 'MMM d')} – {format(weekEnd, 'MMM d, yyyy')} · One small habit at a time
           </p>
+          <Quote moment={habits.length === 0 ? 'start' : dayMoment(habits)} dateKey={todayKey} className="mt-2 md:ml-12" />
         </div>
         <div className="flex items-center gap-3">
           <AiSuggestionsPanel />
@@ -99,7 +108,32 @@ export default async function RhythmsPage() {
         logs={logs}
         progressByRhythmId={summary.byRhythmId}
         weekStart={weekStartStr}
+        todayKey={todayKey}
       />
+
+      {habits.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-xl font-bold text-foreground">Streaks</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Each square is a day in the last 4 weeks. Missing one is fine. Just never miss twice.
+          </p>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {habits.map((h) => (
+              <li key={h.key} className="rounded-2xl border border-border/50 bg-white p-5 shadow-sm">
+                <div className="mb-3 flex items-baseline justify-between gap-3">
+                  <h3 className="min-w-0 font-semibold text-foreground">{h.title}</h3>
+                  <p className="shrink-0 text-sm font-semibold text-foreground">
+                    {streakLabel(h.streak) ?? 'No streak yet'}
+                    {h.best > h.streak && <span className="font-normal text-muted-foreground"> · best {h.best}</span>}
+                  </p>
+                </div>
+                <HabitChain chain={h.chain} />
+                {comebackLine(h) && <p className="mt-2 text-sm text-amber-700">{comebackLine(h)}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Empty state */}
       {rhythms.length === 0 && (
@@ -109,7 +143,7 @@ export default async function RhythmsPage() {
           </div>
           <h2 className="text-xl font-bold text-foreground mb-2">No rhythms yet</h2>
           <p className="text-muted-foreground text-sm max-w-sm mb-6">
-            Create your first Weekly Rhythm — a set of recurring tasks that repeat every week. Start with habits like &quot;Code Review&quot; or &quot;Team Sync.&quot;
+            Pick one habit so small it takes two minutes, like &quot;Open my notes&quot; or &quot;Write one sentence.&quot; You can grow it later.
           </p>
           <div className="flex items-center gap-3">
             <AiSuggestionsPanel showLabel />

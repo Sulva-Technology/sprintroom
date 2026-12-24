@@ -27,6 +27,19 @@ interface RhythmTaskDraft {
   title: string
   days: number[] // Now an array
   reminder_time: string // 'HH:MM' or '' for none
+  was?: string // title when the dialog opened, so a rename keeps the streak
+}
+
+/** One line per habit: rows for different days share a title. */
+function draftsFrom(rhythm: any): RhythmTaskDraft[] {
+  const byTitle = new Map<string, RhythmTaskDraft>()
+  for (const t of rhythm?.weekly_rhythm_tasks ?? []) {
+    const draft: RhythmTaskDraft = byTitle.get(t.title) ?? { id: crypto.randomUUID(), title: t.title, days: [], reminder_time: '', was: t.title }
+    draft.days.push(t.day_of_week)
+    draft.reminder_time ||= String(t.task_reminders?.[0]?.reminder_time ?? '').slice(0, 5)
+    byTitle.set(t.title, draft)
+  }
+  return byTitle.size > 0 ? Array.from(byTitle.values()) : [{ id: crypto.randomUUID(), title: '', days: [1], reminder_time: '' }]
 }
 
 export function RhythmSettingsDialog({ 
@@ -45,30 +58,17 @@ export function RhythmSettingsDialog({
   const [name, setName] = useState(initialData?.name || '')
   const [description, setDescription] = useState(initialData?.description || '')
   
-  // Initialize tasks from initialData if editing
-  // We need to group tasks by title to match our multi-day UI logic
-  const [tasks, setTasks] = useState<RhythmTaskDraft[]>(() => {
-    if (initialData?.weekly_rhythm_tasks) {
-      const grouped = new Map<string, number[]>()
-      const reminderByTitle = new Map<string, string>()
-      initialData.weekly_rhythm_tasks.forEach((t: any) => {
-        const existing = grouped.get(t.title) || []
-        grouped.set(t.title, [...existing, t.day_of_week])
-        const rt = t.task_reminders?.[0]?.reminder_time
-        if (rt && !reminderByTitle.has(t.title)) {
-          reminderByTitle.set(t.title, String(rt).slice(0, 5))
-        }
-      })
+  const [tasks, setTasks] = useState<RhythmTaskDraft[]>(() => draftsFrom(initialData))
 
-      return Array.from(grouped.entries()).map(([title, days]) => ({
-        id: crypto.randomUUID(),
-        title,
-        days,
-        reminder_time: reminderByTitle.get(title) || ''
-      }))
+  // Start from what is saved now, not from what was on the page when it loaded.
+  function handleOpenChange(next: boolean) {
+    if (next && initialData) {
+      setName(initialData.name || '')
+      setDescription(initialData.description || '')
+      setTasks(draftsFrom(initialData))
     }
-    return [{ id: crypto.randomUUID(), title: '', days: [1], reminder_time: '' }]
-  })
+    setOpen(next)
+  }
 
   function addTask() {
     setTasks(prev => [...prev, { id: crypto.randomUUID(), title: '', days: [1], reminder_time: '' }])
@@ -116,13 +116,14 @@ export function RhythmSettingsDialog({
 
     startTransition(async () => {
       // Flatten multi-day tasks into individual task records for the grid
-      const flattenedTasks: { title: string, day_of_week: number, reminder_time?: string | null }[] = []
+      const flattenedTasks: { title: string, day_of_week: number, reminder_time?: string | null, was?: string }[] = []
       validTasks.forEach(vt => {
         vt.days.forEach(day => {
           flattenedTasks.push({
             title: vt.title.trim(),
             day_of_week: day,
-            reminder_time: vt.reminder_time || null
+            reminder_time: vt.reminder_time || null,
+            was: vt.was
           })
         })
       })
@@ -171,7 +172,7 @@ export function RhythmSettingsDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
           trigger || (
@@ -210,7 +211,7 @@ export function RhythmSettingsDialog({
               )}
             </DialogTitle>
             <DialogDescription className="mt-1">
-              A rhythm is a group of tasks that repeat on a schedule each week.
+              A rhythm is a group of habits that repeat each week. Start so small it is hard to say no.
             </DialogDescription>
           </DialogHeader>
         </div>

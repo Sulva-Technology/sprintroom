@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 
 import { deleteRhythm, listRhythms, saveRhythm } from '@/api/rhythms';
+import { Quote } from '@/components/quote';
 import { Button, Card, Chip, ChipRow, ErrorBanner, Field, Loading, Screen } from '@/components/ui';
 import { rhythmProblem, toLines, WEEK_ORDER, WEEKDAYS, type RhythmLine } from '@/core/rhythms';
 import { confirm } from '@/lib/confirm';
@@ -67,10 +68,11 @@ export default function EditRhythm() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: id ? 'Edit rhythm' : 'New rhythm' }} />
       <Screen edges={[]}>
+        {id ? null : <Quote moment="start" />}
         <Field label="Rhythm name" value={name} onChangeText={setName} maxLength={100} placeholder="Morning routine" />
         {lines.map((line, i) => (
           <Card key={i} style={{ marginBottom: space.md }}>
-            <Field label="Habit" value={line.title} onChangeText={(title) => change(i, { title })} maxLength={200} placeholder="Plan the day" />
+            <Field label="Habit" value={line.title} onChangeText={(title) => change(i, { title })} maxLength={200} placeholder="Small enough for two minutes" />
             <ChipRow wrap>
               {WEEK_ORDER.map((d) => (
                 <Chip

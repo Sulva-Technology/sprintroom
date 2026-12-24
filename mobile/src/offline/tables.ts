@@ -1,4 +1,5 @@
 /** What the phone keeps a copy of, and the database rules the copy has to imitate. */
+import { HISTORY_DAYS } from '@/core/habits';
 
 export type TableSpec = {
   name: string;
@@ -20,7 +21,7 @@ export const SYNCED_TABLES: TableSpec[] = [
   { name: 'notifications', recent: { column: 'created_at', days: 60 } },
   { name: 'weekly_rhythm_templates' },
   { name: 'weekly_rhythm_tasks' },
-  { name: 'weekly_rhythm_logs', recent: { column: 'completed_at', days: 60 } },
+  { name: 'weekly_rhythm_logs', recent: { column: 'completed_at', days: HISTORY_DAYS + 1 } },
   { name: 'task_reminders' },
   { name: 'financial_entries' },
 ];

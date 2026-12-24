@@ -28,7 +28,9 @@ Opened from More:
 
 - **Team pulse**: who is focusing now, blockers, overdue, tasks gone quiet for 24h, recent activity.
 - **Cycle**: start a 1 or 2-week cycle, progress, past cycles.
-- **Rhythms**: weekly habits with check-off. Reminders ring as real alarms, with the app closed.
+- **Rhythms**: weekly habits, ticked on My Day, with streaks and a four-week
+  chain. Reminders ring as real alarms, with the app closed. Renaming a habit
+  keeps its history.
 - **Finances**: income, expenses, adjustments and the balance.
 - **Members**: invite (the phone's share sheet tells them), roles, remove, leave, rename or delete the workspace.
 - **Your account**: name, password, permanent account deletion.

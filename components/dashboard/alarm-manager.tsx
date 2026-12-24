@@ -28,11 +28,11 @@ type Reminder = {
  * (persisted in localStorage so a reload doesn't re-alarm), and catches up if
  * the app is opened after a reminder time has already passed.
  *
- * It also runs the hourly rhythm nudge: between 06:00 and 18:00 local time it
- * notifies once an hour while any of today's rhythm tasks are still unlogged,
- * and goes quiet as soon as the day is cleared (or the window closes).
+ * With `hourlyNudges` on (Settings, off by default) it also notifies once an
+ * hour between 06:00 and 18:00 local time while any of today's rhythm tasks are
+ * still unlogged, and goes quiet as soon as the day is cleared.
  */
-export function AlarmManager() {
+export function AlarmManager({ hourlyNudges }: { hourlyNudges: boolean }) {
   const { playSound } = useFocusSound()
   const { showNotification } = useFocusNotifications()
   const remindersRef = useRef<Reminder[]>([])
@@ -52,8 +52,8 @@ export function AlarmManager() {
       try {
         const now = new Date()
         const [reminders, openTasks] = await Promise.all([
-          getTodaysReminders(),
-          getTodaysOpenRhythmTasks(now.getDay(), localDateKey(now)),
+          getTodaysReminders(now.getDay(), localDateKey(now)),
+          hourlyNudges ? getTodaysOpenRhythmTasks(now.getDay(), localDateKey(now)) : [],
         ])
         if (cancelled) return
         remindersRef.current = reminders as Reminder[]
@@ -141,7 +141,7 @@ export function AlarmManager() {
       clearInterval(checkInterval)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [playSound, showNotification])
+  }, [playSound, showNotification, hourlyNudges])
 
   return null
 }

@@ -7,6 +7,11 @@ import { canEditWorkspace } from '@/app/actions/roles'
 import { groupMyDay, dateKeyInTimeZone, type MyDayTask } from '@/lib/tasks/my-day'
 import { MyDayList } from '@/components/home/my-day-list'
 import { QuickAddTask } from '@/components/home/quick-add-task'
+import { HabitsToday } from '@/components/home/habits-today'
+import { Quote } from '@/components/common/quote'
+import { getHabitLogs, getRhythms } from '@/app/actions/rhythm'
+import { habitsFrom } from '@/lib/weekly-rhythm'
+import { dayMoment } from '@/lib/habits'
 import { StartFocusButton } from '@/components/dashboard/start-focus-button'
 import { Button } from '@/components/ui/button'
 
@@ -31,7 +36,7 @@ export default async function HomePage() {
         .or(`owner_id.eq.${user.id},and(owner_id.is.null,created_by.eq.${user.id})`)
     : Promise.resolve({ data: [] })
 
-  const [tasksRes, focusRes, invitesRes, canEdit] = await Promise.all([
+  const [tasksRes, focusRes, invitesRes, canEdit, rhythms, habitLogs] = await Promise.all([
     tasksQuery,
     supabase
       .from('focus_sessions')
@@ -41,6 +46,8 @@ export default async function HomePage() {
       .gte('started_at', `${todayKey}T00:00:00Z`),
     supabase.rpc('get_my_workspace_invites'),
     workspaceId ? canEditWorkspace(workspaceId) : Promise.resolve(false),
+    getRhythms(),
+    getHabitLogs(todayKey),
   ])
 
   const tasks: MyDayTask[] = (tasksRes.data ?? []).map((t: any) => ({
@@ -56,6 +63,7 @@ export default async function HomePage() {
   }))
 
   const { overdue, today, upNext } = groupMyDay(tasks, user.id, todayKey)
+  const habits = habitsFrom(rhythms, habitLogs, todayKey, profile?.timezone)
   const focusToday = focusRes.count ?? 0
   const pendingInvites = ((invitesRes.data as { status: string }[] | null) ?? []).filter((i) => i.status === 'pending').length
   const firstName = profile?.full_name?.split(' ')[0]
@@ -68,6 +76,7 @@ export default async function HomePage() {
           <p className="text-sm text-muted-foreground">
             {format(now, 'EEEE, MMMM do')} · {today.length} for today · {focusToday} focus session{focusToday === 1 ? '' : 's'} done
           </p>
+          <Quote moment={dayMoment(habits)} dateKey={todayKey} className="mt-2" />
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" render={<Link href="/dashboard/team" />} className="h-9 rounded-full bg-white">
@@ -89,6 +98,18 @@ export default async function HomePage() {
       )}
 
       {canEdit && <QuickAddTask />}
+
+      {habits.length > 0 ? (
+        <HabitsToday habits={habits} todayKey={todayKey} />
+      ) : (
+        <Link
+          href="/dashboard/rhythms"
+          className="block rounded-xl border border-dashed border-border bg-white px-4 py-3 text-sm hover:bg-slate-50"
+        >
+          <span className="font-medium">Start one small habit</span>
+          <span className="block text-muted-foreground">Pick something that takes two minutes. It shows up here every day you plan it.</span>
+        </Link>
+      )}
 
       {overdue.length > 0 && <MyDayList title="Overdue" tasks={overdue} empty="" tone="warning" />}
       <MyDayList title="Today" tasks={today} empty="Nothing planned for today. Add a task above or pull one from a project." />

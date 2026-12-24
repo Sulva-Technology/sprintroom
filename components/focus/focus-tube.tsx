@@ -5,13 +5,14 @@ import { FocusTubePill } from './focus-tube-pill'
 import { FocusTubeExpanded } from './focus-tube-expanded'
 import { FocusPopoutWindow } from './focus-popout-window'
 import { useFocusTimer } from '@/hooks/use-focus-timer'
+import { isShortSession, KEEP_GOING_MINUTES } from '@/lib/focus/short'
 import { useFocusSound } from '@/hooks/use-focus-sound'
 import { useFocusNotifications } from '@/hooks/use-focus-notifications'
 import { useTicking } from '@/hooks/use-ticking'
 import { useDocumentPictureInPicture } from '@/hooks/use-document-picture-in-picture'
-import { incrementDistraction, cancelFocusSession, completeFocusSession, pauseFocusSession, resumeFocusSession } from '@/app/actions/focus'
+import { incrementDistraction, cancelFocusSession, completeFocusSession, extendFocusSession, pauseFocusSession, resumeFocusSession } from '@/app/actions/focus'
 import { addToSyncQueue } from '@/lib/offline/sync-queue'
-import { ExternalLink } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface FocusTubeProps {
   initialSession: any
@@ -120,6 +121,17 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
     setSession({ ...session, status: 'completed' })
   }
 
+  const handleKeepGoing = async () => {
+    const res = await extendFocusSession(session.id)
+    if (res.error !== undefined) {
+      toast.error(res.error)
+      return
+    }
+    setBankedPausedSeconds(res.totalPausedSeconds)
+    hasPlayedComplete.current = false
+    setSession({ ...session, status: 'active', duration_minutes: KEEP_GOING_MINUTES })
+  }
+
   const handleComplete = async (note: string) => {
     if (isPoppedOut) closePopout()
     const isMeaningful = true
@@ -157,6 +169,7 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
     onCancel: handleCancel,
     onEndEarly: handleEndEarly,
     onComplete: handleComplete,
+    onKeepGoing: isShortSession(session.duration_minutes || 25) ? handleKeepGoing : undefined,
     isPopoutSupported,
     onPopout: openPopout,
     isPoppedOut,

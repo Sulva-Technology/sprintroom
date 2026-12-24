@@ -3,11 +3,15 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { listHabits } from '@/api/rhythms';
 import { listWorkspaceTasks, quickAddTask, type TaskWithProject } from '@/api/tasks';
+import { FirstHabit, HabitsToday } from '@/components/habits';
+import { Quote } from '@/components/quote';
 import { TaskRow } from '@/components/task-row';
 import { Chip, ChipRow, Empty, ErrorBanner, Loading, Screen, SectionHeader, Title } from '@/components/ui';
 import { WorkspaceGate } from '@/components/workspace-gate';
-import { dateKeyInTimeZone, groupMyDay } from '@/core/tasks';
+import { dayMoment } from '@/core/habits';
+import { dateKeyInTimeZone, deviceTimeZone, groupMyDay } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
 import { useData } from '@/lib/use-data';
 import { radius, space, useColors } from '@/lib/theme';
@@ -38,6 +42,11 @@ function MyDay() {
     `tasks:${workspaceId}`,
     () => listWorkspaceTasks(workspaceId)
   );
+
+  // Habits are personal and follow the phone's own day, like their reminders.
+  const habitDay = dateKeyInTimeZone(new Date(), deviceTimeZone());
+  const { data: rhythms } = useData(`habits:${userId}:${habitDay}`, () => listHabits(userId, habitDay));
+  const habits = useMemo(() => (rhythms ?? []).flatMap((r) => r.habits), [rhythms]);
 
   const todayKey = dateKeyInTimeZone(new Date(), profile?.timezone);
   const tasks = useMemo(() => data ?? [], [data]);
@@ -84,6 +93,8 @@ function MyDay() {
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
       <Title subtitle={activeWorkspace?.name}>{greeting(profile?.full_name)}</Title>
 
+      {rhythms ? <Quote moment={dayMoment(habits)} /> : null}
+
       {editable ? (
         <View style={[styles.addRow, { backgroundColor: c.card, borderColor: c.border }]}>
           <TextInput
@@ -122,6 +133,16 @@ function MyDay() {
             <Chip key={p.id} label={p.name} selected={projectFilter === p.id} onPress={() => setProjectFilter(p.id)} />
           ))}
         </ChipRow>
+      ) : null}
+
+      {rhythms && view === 'mine' ? (
+        habits.length === 0 ? (
+          <View style={{ marginTop: space.md }}>
+            <FirstHabit />
+          </View>
+        ) : (
+          <HabitsToday habits={habits} todayKey={habitDay} link />
+        )
       ) : null}
 
       <ErrorBanner message={error} />

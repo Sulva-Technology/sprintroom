@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import {
   cancelFocusSession,
   completeFocusSession,
+  extendFocusSession,
   incrementDistraction,
   pauseFocusSession,
   resumeFocusSession,
@@ -13,10 +14,11 @@ import {
 } from '@/api/focus';
 import { listWorkspaceTasks } from '@/api/tasks';
 import { AlarmsPanel } from '@/components/alarms-panel';
+import { Quote } from '@/components/quote';
 import { TimersPanel } from '@/components/timers-panel';
 import { Body, Button, Card, Chip, ChipRow, Empty, ErrorBanner, Field, Loading, Screen, SectionHeader, Title } from '@/components/ui';
 import { WorkspaceGate } from '@/components/workspace-gate';
-import { computeFocusTimer, FOCUS_DURATIONS } from '@/core/focus';
+import { computeFocusTimer, FOCUS_DURATIONS, isShortSession, KEEP_GOING_MINUTES, TWO_MINUTES } from '@/core/focus';
 import { isMyTask } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
 import { ensureAlarmAccess } from '@/lib/alarms';
@@ -60,6 +62,7 @@ function RunningSession({ header }: { header: ReactNode }) {
     totalPausedSeconds: s.total_paused_seconds,
   });
   const showFinish = finishing || timer.isComplete;
+  const isShort = isShortSession(s.duration_minutes);
 
   useEffect(() => {
     if (timer.isComplete) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -108,6 +111,16 @@ function RunningSession({ header }: { header: ReactNode }) {
       return res;
     });
 
+  const keepGoing = () =>
+    act('extend', async () => {
+      const res = await extendFocusSession(s);
+      if (res.ok) {
+        setFinishing(false);
+        setSession(res.data);
+      }
+      return res;
+    });
+
   const cancel = () =>
     act('cancel', async () => {
       const res = await cancelFocusSession(s);
@@ -143,8 +156,19 @@ function RunningSession({ header }: { header: ReactNode }) {
 
       {showFinish ? (
         <Card style={{ marginTop: space.lg }}>
+          {isShort ? <Body style={{ fontWeight: '700', marginBottom: space.xs }}>You showed up. Starting was the hard part.</Body> : null}
+          <Quote moment="win" />
+          {isShort ? (
+            <Button
+              label={`Keep going to ${KEEP_GOING_MINUTES} minutes`}
+              onPress={keepGoing}
+              loading={busy === 'extend'}
+              disabled={busy !== null}
+              style={{ marginBottom: space.lg }}
+            />
+          ) : null}
           <Field
-            label="What did you get done?"
+            label={isShort ? 'What did you get done? (optional)' : 'What did you get done?'}
             value={note}
             onChangeText={setNote}
             multiline
@@ -155,7 +179,7 @@ function RunningSession({ header }: { header: ReactNode }) {
             <Body>This was meaningful progress</Body>
             <Switch value={meaningful} onValueChange={setMeaningful} accessibilityLabel="Meaningful progress" />
           </View>
-          <Button label="Log session" onPress={complete} loading={busy === 'complete'} />
+          <Button label={isShort ? 'Stop here and log it' : 'Log session'} variant={isShort ? 'secondary' : 'primary'} onPress={complete} loading={busy === 'complete'} />
         </Card>
       ) : (
         <View style={styles.controls}>
@@ -169,7 +193,9 @@ function RunningSession({ header }: { header: ReactNode }) {
       )}
       <Button label="Cancel session" variant="ghost" onPress={cancel} loading={busy === 'cancel'} style={{ marginTop: space.sm }} />
       <Body muted style={styles.hint}>
-        Your phone gives you a nudge one minute before the end, then rings when time is up, even locked and offline.
+        {isShort
+          ? 'Just two minutes. Your phone rings when they are up, even locked and offline.'
+          : 'Your phone gives you a nudge one minute before the end, then rings when time is up, even locked and offline.'}
       </Body>
     </Screen>
   );
@@ -186,7 +212,7 @@ function StartSession({ header }: { header: ReactNode }) {
   // undefined = nothing picked yet, so a task handed over from the task screen is preselected.
   const [picked, setTaskId] = useState<string | null | undefined>(undefined);
   const taskId = picked !== undefined ? picked : (params.taskId ?? null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { data } = useData(`focus-tasks:${workspaceId}`, () => listWorkspaceTasks(workspaceId));
@@ -199,17 +225,17 @@ function StartSession({ header }: { header: ReactNode }) {
   );
   const editable = canEdit(activeWorkspace?.role);
 
-  const start = async () => {
-    setBusy(true);
+  const start = async (minutes: number) => {
+    setBusy(minutes);
     setError(null);
     await ensureAlarmAccess();
     const res = await startFocusSession({
       userId,
       workspaceId,
-      durationMinutes: duration,
+      durationMinutes: minutes,
       taskId,
     });
-    setBusy(false);
+    setBusy(null);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -235,6 +261,14 @@ function StartSession({ header }: { header: ReactNode }) {
       {header}
       <Title subtitle="One task. No switching. Log what you did.">Focus</Title>
       <ErrorBanner message={error} />
+      <Quote moment="start" />
+      <Button
+        label="Hard to begin? Just 2 minutes"
+        variant="secondary"
+        onPress={() => start(TWO_MINUTES)}
+        loading={busy === TWO_MINUTES}
+        disabled={busy !== null}
+      />
       <SectionHeader>Length</SectionHeader>
       <ChipRow>
         {FOCUS_DURATIONS.map((d) => (
@@ -265,7 +299,7 @@ function StartSession({ header }: { header: ReactNode }) {
         </Pressable>
       ))}
 
-      <Button label={`Start ${duration}-minute session`} onPress={start} loading={busy} style={{ marginTop: space.lg }} />
+      <Button label={`Start ${duration}-minute session`} onPress={() => start(duration)} loading={busy === duration} disabled={busy !== null} style={{ marginTop: space.lg }} />
     </Screen>
   );
 }

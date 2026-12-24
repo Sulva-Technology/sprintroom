@@ -40,6 +40,7 @@ for t in "${tests[@]}"; do
     echo "SQL TEST FAILED: $t" >&2
     exit 1
   fi
-  echo "$out" | grep -E "NOTICE" | sed 's/^psql:[^ ]* //; s/^NOTICE:  //'
+  # sed, not grep: a passing test that prints no notice must not end the run.
+  echo "$out" | sed -n '/NOTICE/{s/^psql:[^ ]* //;s/^NOTICE:  //;p;}'
 done
 echo "==> OK ($count migrations, ${#tests[@]} SQL test file(s))"

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { isShortSession } from '@/lib/focus/short'
 
 interface UseFocusTimerProps {
   startedAt: string | Date | null
@@ -52,7 +53,7 @@ export function computeFocusTimer({
   const progressPercent = durationSeconds > 0 ? (elapsedSeconds / durationSeconds) * 100 : 0
 
   const hasOneMinuteWarningPassed =
-    remainingSeconds <= 60 && remainingSeconds > 0 && status === 'active' && !isPaused && clockKnown
+    !isShortSession(durationMinutes) && remainingSeconds <= 60 && remainingSeconds > 0 && status === 'active' && !isPaused && clockKnown
 
   const m = Math.floor(remainingSeconds / 60)
   const s = remainingSeconds % 60

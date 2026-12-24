@@ -7,7 +7,7 @@
  *   process_focus_session_completion: never send it.
  * - Every lifecycle change writes a task_activity row, like the web.
  */
-import { pausedSecondsToBank } from '@/core/focus';
+import { KEEP_GOING_MINUTES, overrunSeconds, pausedSecondsToBank } from '@/core/focus';
 import type { Task } from '@/core/tasks';
 import { local, newId } from '@/offline';
 
@@ -113,6 +113,20 @@ export async function resumeFocusSession(session: FocusSession): Promise<Result<
   const total = (row.total_paused_seconds ?? 0) + pausedSecondsToBank(row.paused_at, Date.now());
   local().update('focus_sessions', row.id, { paused_at: null, total_paused_seconds: total }, LABEL);
   return ok(total);
+}
+
+/** "Keep going" after a two-minute start: the same running session, made longer. */
+export async function extendFocusSession(session: FocusSession): Promise<Result<FocusSession>> {
+  const row = current(session);
+  if (!row) return fail(NOT_FOUND);
+  if (row.status !== 'active') return fail('This session has already ended.');
+  const paused = row.total_paused_seconds ?? 0;
+  const over = row.paused_at
+    ? 0
+    : overrunSeconds({ startedAt: row.started_at, durationMinutes: row.duration_minutes, totalPausedSeconds: paused }, Date.now());
+  const change = { duration_minutes: KEEP_GOING_MINUTES, total_paused_seconds: paused + over };
+  local().update('focus_sessions', row.id, change, LABEL);
+  return ok(describe({ ...row, ...change }));
 }
 
 export async function incrementDistraction(session: FocusSession): Promise<Result<number>> {

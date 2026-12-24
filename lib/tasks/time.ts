@@ -1,3 +1,5 @@
+import { focusedMinutes } from '@/lib/focus/short'
+
 /** Time tracking: parsing what people type, formatting minutes, and rolling logged time up against an estimate. */
 
 export const MAX_ENTRY_MINUTES = 24 * 60
@@ -41,7 +43,7 @@ export function formatDuration(minutes: number): string {
 }
 
 export type TimeEntry = { id: string; user_id: string; minutes: number; entry_date: string; note: string | null; created_at: string }
-export type FocusSessionLite = { status: string; duration_minutes: number | null }
+export type FocusSessionLite = { status: string; duration_minutes: number | null; started_at?: string | null; ended_at?: string | null; total_paused_seconds?: number | null }
 
 export type TimeTotals = {
   manualMinutes: number
@@ -65,7 +67,7 @@ export type TimeTotals = {
  */
 export function timeTotals(entries: Pick<TimeEntry, 'minutes'>[], sessions: FocusSessionLite[], estimatePomodoros: number | null | undefined): TimeTotals {
   const manualMinutes = entries.reduce((sum, e) => sum + (Number.isFinite(e.minutes) ? e.minutes : 0), 0)
-  const focusMinutes = sessions.reduce((sum, s) => sum + (s.status === 'completed' ? s.duration_minutes ?? 0 : 0), 0)
+  const focusMinutes = sessions.reduce((sum, s) => sum + (s.status === 'completed' ? focusedMinutes(s) : 0), 0)
   const totalMinutes = manualMinutes + focusMinutes
   const estimateMinutes = Math.max(0, estimatePomodoros ?? 0) * POMODORO_MINUTES
 

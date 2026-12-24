@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveWorkspaceId } from '@/app/actions/workspaces'
 import { pickActiveWorkspaceId, resolveActiveWorkspaceId } from '@/lib/workspace/active-workspace'
+import { KEEP_GOING_MINUTES, overrunSeconds } from '@/lib/focus/short'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -52,7 +53,7 @@ export async function getActiveFocusSession() {
   }
 }
 
-export async function startFocusSession(taskId: string, projectId: string) {
+export async function startFocusSession(taskId: string, projectId: string, durationMinutes: number = 25) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
@@ -79,7 +80,7 @@ export async function startFocusSession(taskId: string, projectId: string) {
     workspace_id: taskData?.workspace_id,
     project_id: taskData?.project_id || projectId,
     status: 'active',
-    duration_minutes: 25
+    duration_minutes: durationMinutes
   }).select('id').single()
 
   if (error) return { error: error.message }
@@ -96,6 +97,37 @@ export async function startFocusSession(taskId: string, projectId: string) {
 
   revalidatePath(`/dashboard/projects/${projectId}`)
   redirect(`/focus/${data.id}`)
+}
+
+/** "Keep going" after a two-minute start: the same running session, made longer. */
+export async function extendFocusSession(sessionId: string): Promise<{ error: string } | { error?: undefined; totalPausedSeconds: number }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  const { data: session } = await supabase
+    .from('focus_sessions')
+    .select('started_at, duration_minutes, paused_at, total_paused_seconds')
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .eq('status', 'active')
+    .maybeSingle()
+  if (!session) return { error: 'This session has already ended.' }
+
+  const paused = session.total_paused_seconds || 0
+  const totalPausedSeconds = session.paused_at
+    ? paused
+    : paused + overrunSeconds({ startedAt: session.started_at, durationMinutes: session.duration_minutes, totalPausedSeconds: paused }, Date.now())
+
+  const { error } = await supabase
+    .from('focus_sessions')
+    .update({ duration_minutes: KEEP_GOING_MINUTES, total_paused_seconds: totalPausedSeconds })
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+
+  if (error) return { error: error.message }
+  revalidatePath('/dashboard', 'layout')
+  return { totalPausedSeconds }
 }
 
 export async function pauseFocusSession(sessionId: string) {

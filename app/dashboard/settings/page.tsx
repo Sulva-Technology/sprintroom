@@ -51,7 +51,7 @@ export default async function SettingsPage() {
           <CardDescription>Stay on top of your weekly rhythm.</CardDescription>
         </CardHeader>
         <CardContent>
-          <RhythmNudgeForm enabled={profile?.rhythm_nudges_enabled ?? true} />
+          <RhythmNudgeForm enabled={profile?.rhythm_nudges_enabled ?? false} />
         </CardContent>
       </Card>
 

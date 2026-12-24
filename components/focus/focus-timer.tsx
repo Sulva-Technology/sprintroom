@@ -5,11 +5,15 @@ import { Button } from "@/components/ui/button";
 import {
   incrementDistraction,
   cancelFocusSession,
+  extendFocusSession,
   pauseFocusSession,
   resumeFocusSession,
 } from "@/app/actions/focus";
 import { CompleteFocusForm } from "./complete-focus-form";
 import { useFocusTimer } from "@/hooks/use-focus-timer";
+import { isShortSession, KEEP_GOING_MINUTES } from "@/lib/focus/short";
+import { Quote } from "@/components/common/quote";
+import { toast } from "sonner";
 import { useFocusSound } from "@/hooks/use-focus-sound";
 import { useFocusNotifications } from "@/hooks/use-focus-notifications";
 import { useTicking } from "@/hooks/use-ticking";
@@ -19,7 +23,7 @@ import { Pause, Play, Square, AlertCircle, Loader2, Volume2, VolumeX, Timer, Tim
 export function FocusTimer({
   sessionId,
   startedAt,
-  durationMinutes,
+  durationMinutes: initialMinutes,
   distractionsCount,
   pausedAt: initialPausedAt = null,
   totalPausedSeconds: initialTotalPausedSeconds = 0,
@@ -32,6 +36,7 @@ export function FocusTimer({
   totalPausedSeconds?: number;
 }) {
   const [distractions, setDistractions] = useState(distractionsCount);
+  const [durationMinutes, setDurationMinutes] = useState(initialMinutes);
   const [endedEarly, setEndedEarly] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
@@ -61,6 +66,7 @@ export function FocusTimer({
   });
 
   const isFinished = isComplete || endedEarly;
+  const isShort = isShortSession(durationMinutes);
 
   // A ticking clock while the session runs (master sound switch still wins).
   const { tickEnabled, toggleTick } = useTicking({
@@ -112,6 +118,20 @@ export function FocusTimer({
     setEndedEarly(true);
   };
 
+  const handleKeepGoing = () => {
+    startPauseTransition(async () => {
+      const res = await extendFocusSession(sessionId);
+      if (res.error !== undefined) {
+        toast.error(res.error);
+        return;
+      }
+      setBankedPausedSeconds(res.totalPausedSeconds);
+      hasPlayedComplete.current = false;
+      setEndedEarly(false);
+      setDurationMinutes(KEEP_GOING_MINUTES);
+    });
+  };
+
   const handleCancel = async () => {
     if (confirm("Cancel this focus session? No progress will be saved.")) {
       setIsCancelling(true);
@@ -128,13 +148,22 @@ export function FocusTimer({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Focus Complete</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            {isShort ? "You showed up" : "Focus Complete"}
+          </h2>
           <p className="text-slate-500 mt-2 font-medium">
-            Capture your progress to finish the session.
+            {isShort ? "Starting was the hard part. Keep going, or stop here." : "Capture your progress to finish the session."}
           </p>
+          <Quote moment="win" className="mt-4" />
         </div>
 
-        <CompleteFocusForm sessionId={sessionId} finalDistractions={distractions} />
+        {isShort && (
+          <Button size="lg" onClick={handleKeepGoing} disabled={isPausePending} className="mb-6 h-12 w-full rounded-xl font-bold">
+            {isPausePending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Keep going to {KEEP_GOING_MINUTES} minutes
+          </Button>
+        )}
+        <CompleteFocusForm sessionId={sessionId} finalDistractions={distractions} noteOptional={isShort} />
       </div>
     );
   }

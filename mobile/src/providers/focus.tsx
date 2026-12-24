@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 
 import { getActiveFocusSession, type FocusSession } from '@/api/focus';
-import { computeFocusTimer } from '@/core/focus';
+import { computeFocusTimer, isShortSession } from '@/core/focus';
 import { dismissAlarm, setAlarmGroup } from '@/lib/alarms';
 import { cancelFocusWarning, scheduleFocusWarning } from '@/lib/notify';
 import { useData } from '@/lib/use-data';
@@ -53,7 +53,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     });
     const id = `focus-${session.id}`;
     ringingId.current = id;
-    void scheduleFocusWarning(endsAtMs, session.task_title);
+    void scheduleFocusWarning(endsAtMs, session.task_title, session.duration_minutes);
     void setAlarmGroup(
       'focus',
       endsAtMs === null || endsAtMs <= Date.now()
@@ -61,8 +61,9 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         : [
             {
               id,
-              title: 'Focus block finished',
-              body: `${session.task_title}: log your progress.`,
+              ...(isShortSession(session.duration_minutes)
+                ? { title: 'Two minutes done', body: 'You showed up. Keep going, or stop here.' }
+                : { title: 'Focus block finished', body: `${session.task_title}: log your progress.` }),
               url: 'sprintroom://focus',
               vibrate: true,
               snoozeMinutes: 5,

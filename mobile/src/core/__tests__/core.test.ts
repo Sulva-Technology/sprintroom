@@ -167,8 +167,10 @@ describe('computeFocusTimer', () => {
 
 describe('focus alarms', () => {
   it('warns a minute before the end, unless that has passed', () => {
-    expect(focusWarningAt(10 * 60_000, 0)).toBe(9 * 60_000);
-    expect(focusWarningAt(10 * 60_000, 9.5 * 60_000)).toBeNull();
+    expect(focusWarningAt(10 * 60_000, 0, 10)).toBe(9 * 60_000);
+    expect(focusWarningAt(10 * 60_000, 9.5 * 60_000, 10)).toBeNull();
+    // Halfway through a two-minute start it would only interrupt.
+    expect(focusWarningAt(2 * 60_000, 0, 2)).toBeNull();
   });
   it('banks pause time in whole seconds, never negative', () => {
     expect(pausedSecondsToBank('2026-12-20T10:00:00.000Z', Date.parse('2026-12-20T10:01:30.400Z'))).toBe(90);

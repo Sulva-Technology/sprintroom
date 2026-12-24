@@ -7,6 +7,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { SoundToggle } from './sound-toggle'
 import Link from 'next/link'
 import { Textarea } from '@/components/ui/textarea'
+import { Quote } from '@/components/common/quote'
+import { KEEP_GOING_MINUTES } from '@/lib/focus/short'
 import { cn } from '@/lib/utils'
 
 interface FocusTubeExpandedProps {
@@ -29,6 +31,8 @@ interface FocusTubeExpandedProps {
   onCancel: () => void
   onEndEarly: () => void
   onComplete: (note: string) => void
+  /** Only for a two-minute start: turn it into a full session. */
+  onKeepGoing?: () => void
   isPopoutSupported?: boolean
   onPopout?: () => void
   isPoppedOut?: boolean
@@ -57,6 +61,7 @@ export function FocusTubeExpanded({
   onCancel,
   onEndEarly,
   onComplete,
+  onKeepGoing,
   isPopoutSupported = false,
   onPopout,
   isPoppedOut = false,
@@ -66,7 +71,7 @@ export function FocusTubeExpanded({
 }: FocusTubeExpandedProps) {
   const [note, setNote] = useState('')
 
-  const isWarning = remainingMinutes <= 5 && remainingMinutes > 0 && !isComplete;
+  const isWarning = !onKeepGoing && remainingMinutes <= 5 && remainingMinutes > 0 && !isComplete;
 
   return (
     <div className="bg-white/95 backdrop-blur-xl border border-slate-200/60 shadow-2xl rounded-2xl w-72 max-w-[calc(100vw-32px)] overflow-hidden flex flex-col pointer-events-auto ring-1 ring-black/5">
@@ -181,9 +186,15 @@ export function FocusTubeExpanded({
 
         {/* Complete State */}
         {isComplete ? (
-          <div className="w-full space-y-1 animate-in fade-in slide-in-from-bottom-2">
+          <div className="w-full space-y-2 animate-in fade-in slide-in-from-bottom-2">
+            <Quote moment="win" className="pb-1 text-center text-xs" />
+            {onKeepGoing && (
+              <Button onClick={onKeepGoing} className="w-full rounded-xl shadow-sm font-bold h-9 text-sm">
+                Keep going to {KEEP_GOING_MINUTES} minutes
+              </Button>
+            )}
             <Textarea
-              placeholder="What did you get done?"
+              placeholder={onKeepGoing ? 'What did you get done? (optional)' : 'What did you get done?'}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="resize-none h-16 text-sm bg-slate-50"

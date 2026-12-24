@@ -3,8 +3,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { diffRhythmTasks } from '@/lib/weekly-rhythm'
+import { HISTORY_DAYS, shiftDay, type HabitLog } from '@/lib/habits'
+
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
 
 const createRhythmSchema = z.object({
+  id: z.string().min(1).optional(),
   name: z.string().min(1, 'Name is required').max(100),
   description: z.string().max(500).optional(),
   workspace_id: z.string().uuid().optional().nullable(),
@@ -12,7 +17,9 @@ const createRhythmSchema = z.object({
     title: z.string().min(1),
     day_of_week: z.number().min(0).max(6),
     // Optional daily reminder time, 'HH:MM'.
-    reminder_time: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable()
+    reminder_time: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
+    // The habit's title before this edit, so a rename keeps its history.
+    was: z.string().optional().nullable()
   }))
 })
 
@@ -50,60 +57,80 @@ export async function saveRhythmTemplate(data: any) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, error: 'Not authenticated' }
 
-  // 1. Upsert template
-  const { data: template, error: tError } = await supabase
-    .from('weekly_rhythm_templates')
-    .upsert({
-      id: data.id || undefined, // Allow update
-      user_id: user.id,
-      workspace_id: validated.data.workspace_id,
-      name: validated.data.name,
-      description: validated.data.description
-    })
-    .select()
-    .single()
+  const { id, name, description, workspace_id } = validated.data
+  const { data: template, error: tError } = id
+    ? await supabase
+        .from('weekly_rhythm_templates')
+        .update({ name, description: description ?? null })
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .select()
+        .maybeSingle()
+    : await supabase
+        .from('weekly_rhythm_templates')
+        .insert({ user_id: user.id, workspace_id, name, description })
+        .select()
+        .single()
 
   if (tError) return { success: false, error: tError.message }
+  if (!template) return { success: false, error: 'Rhythm not found' }
 
-  // 2. Refresh tasks (delete old, insert new for simplicity in this version)
-  if (data.id) {
-    await supabase.from('weekly_rhythm_tasks').delete().eq('template_id', template.id)
+  let existing: { id: string; title: string; day_of_week: number; reminder_time: string | null }[] = []
+  if (id) {
+    const { data, error } = await supabase
+      .from('weekly_rhythm_tasks')
+      .select('id, title, day_of_week, task_reminders(reminder_time, is_enabled)')
+      .eq('template_id', id)
+    if (error) return { success: false, error: error.message }
+    existing = (data ?? []).map((t: any) => ({
+      id: t.id,
+      title: t.title,
+      day_of_week: t.day_of_week,
+      reminder_time: t.task_reminders?.find((r: any) => r.is_enabled !== false)?.reminder_time ?? null,
+    }))
   }
 
-  const tasksToInsert = validated.data.tasks.map(t => ({
-    template_id: template.id,
-    title: t.title,
-    day_of_week: t.day_of_week
-  }))
+  // Never delete and recreate rows that stay: ticks cascade with them.
+  const { remove, rename, remind, insert } = diffRhythmTasks(
+    existing,
+    validated.data.tasks.map((t) => ({ ...t, reminder_time: t.reminder_time || null })),
+  )
 
-  const { data: insertedTasks, error: tasksError } = await supabase
-    .from('weekly_rhythm_tasks')
-    .insert(tasksToInsert)
-    .select('id, title, day_of_week')
+  for (const { id: taskId, title } of rename) {
+    const { error } = await supabase.from('weekly_rhythm_tasks').update({ title }).eq('id', taskId)
+    if (error) return { success: false, error: error.message }
+  }
 
-  if (tasksError) return { success: false, error: tasksError.message }
+  if (insert.length > 0) {
+    const { data: inserted, error } = await supabase
+      .from('weekly_rhythm_tasks')
+      .insert(insert.map((t) => ({ template_id: template.id, title: t.title, day_of_week: t.day_of_week })))
+      .select('id, title, day_of_week')
+    if (error) return { success: false, error: error.message }
+    for (const row of inserted ?? []) {
+      const task = insert.find((t) => t.title === row.title && t.day_of_week === row.day_of_week)
+      if (task?.reminder_time) remind.push({ id: row.id, reminder_time: task.reminder_time })
+    }
+  }
 
-  // Persist per-task reminders. weekly_rhythm_tasks are deleted+reinserted on
-  // every save, and task_reminders cascade on rhythm_task_id, so we simply
-  // recreate them here against the freshly inserted task ids.
-  const idByKey = new Map((insertedTasks || []).map((t: any) => [`${t.title}::${t.day_of_week}`, t.id]))
-  const remindersToInsert = validated.data.tasks
-    .filter(t => t.reminder_time)
-    .map(t => ({
-      user_id: user.id,
-      rhythm_task_id: idByKey.get(`${t.title}::${t.day_of_week}`),
-      type: 'alarm',
-      reminder_time: t.reminder_time,
-      is_enabled: true
-    }))
-    .filter(r => r.rhythm_task_id)
+  if (remove.length > 0) {
+    const { error } = await supabase.from('weekly_rhythm_tasks').delete().in('id', remove)
+    if (error) return { success: false, error: error.message }
+  }
 
-  if (remindersToInsert.length > 0) {
-    const { error: remindersError } = await supabase.from('task_reminders').insert(remindersToInsert)
+  if (remind.length > 0) {
+    const { error: clearError } = await supabase.from('task_reminders').delete().in('rhythm_task_id', remind.map((r) => r.id))
+    const times = remind.filter((r) => r.reminder_time)
+    const { error: remindersError } = !clearError && times.length > 0
+      ? await supabase.from('task_reminders').insert(
+          times.map((r) => ({ user_id: user.id, rhythm_task_id: r.id, type: 'alarm', reminder_time: r.reminder_time, is_enabled: true })),
+        )
+      : { error: clearError }
     // Don't fail the whole save if reminders can't be written.
     if (remindersError) console.error('Error saving rhythm reminders:', remindersError)
   }
 
+  revalidatePath('/dashboard')
   revalidatePath('/dashboard/rhythms')
   return { success: true, template }
 }
@@ -122,7 +149,7 @@ export async function getTodaysOpenRhythmTasks(dayOfWeek: number, dateKey: strin
   if (!user) return []
 
   if (!Number.isInteger(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6) return []
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return []
+  if (!DATE_KEY.test(dateKey)) return []
 
   const { data, error } = await supabase
     .from('weekly_rhythm_tasks')
@@ -158,14 +185,16 @@ export async function getTodaysOpenRhythmTasks(dayOfWeek: number, dateKey: strin
 
 /**
  * Reminders due today for the current user: rhythm tasks scheduled for today's
- * weekday that have an enabled reminder and haven't been completed yet.
+ * weekday that have an enabled reminder and haven't been completed yet. The day
+ * comes from the caller, for the same reason as above.
  */
-export async function getTodaysReminders() {
+export async function getTodaysReminders(dayOfWeek: number, dateKey: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const dayOfWeek = new Date().getDay() // 0=Sun..6=Sat
+  if (!Number.isInteger(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6) return []
+  if (!DATE_KEY.test(dateKey)) return []
 
   const { data, error } = await supabase
     .from('task_reminders')
@@ -183,13 +212,12 @@ export async function getTodaysReminders() {
   if (reminders.length === 0) return []
 
   // Drop reminders for tasks already completed today.
-  const todayStr = new Date().toISOString().slice(0, 10)
   const taskIds = reminders.map((r: any) => r.rhythm_task_id)
   const { data: logs } = await supabase
     .from('weekly_rhythm_logs')
     .select('rhythm_task_id')
     .eq('user_id', user.id)
-    .eq('completed_at', todayStr)
+    .eq('completed_at', dateKey)
     .in('rhythm_task_id', taskIds)
 
   const completed = new Set((logs || []).map((l: any) => l.rhythm_task_id))
@@ -233,6 +261,28 @@ export async function toggleRhythmCompletion(rhythmTaskId: string, date: string,
     if (error) return { success: false, error: error.message }
   }
 
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/rhythms')
+  return { success: true }
+}
+
+/**
+ * Tick or untick one habit for a day. Says what the result should be, so a
+ * second tap, or a tick already made on the phone, can't flip it back.
+ */
+export async function setRhythmDone(rhythmTaskId: string, date: string, isDone: boolean) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, error: 'Not authenticated' }
+  if (!DATE_KEY.test(date)) return { success: false, error: 'Invalid date' }
+
+  const key = { user_id: user.id, rhythm_task_id: rhythmTaskId, completed_at: date }
+  const { error } = isDone
+    ? await supabase.from('weekly_rhythm_logs').upsert(key, { onConflict: 'user_id,rhythm_task_id,completed_at', ignoreDuplicates: true })
+    : await supabase.from('weekly_rhythm_logs').delete().match(key)
+  if (error) return { success: false, error: error.message }
+
+  revalidatePath('/dashboard')
   revalidatePath('/dashboard/rhythms')
   return { success: true }
 }
@@ -257,6 +307,31 @@ export async function getWeeklyRhythmLogs(startDate: string, endDate: string) {
   return data
 }
 
+/** Every tick streaks can see, a page at a time: the API returns at most 1000 rows. */
+export async function getHabitLogs(todayKey: string): Promise<HabitLog[]> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const PAGE = 1000
+  const logs: HabitLog[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from('weekly_rhythm_logs')
+      .select('rhythm_task_id, completed_at')
+      .eq('user_id', user.id)
+      .gte('completed_at', shiftDay(todayKey, -HISTORY_DAYS))
+      .order('id')
+      .range(from, from + PAGE - 1)
+    if (error) {
+      console.error('Error fetching habit history:', error)
+      return logs
+    }
+    logs.push(...data)
+    if (data.length < PAGE) return logs
+  }
+}
+
 export async function deleteRhythmTemplate(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -270,6 +345,7 @@ export async function deleteRhythmTemplate(id: string) {
 
   if (error) return { success: false, error: error.message }
 
+  revalidatePath('/dashboard')
   revalidatePath('/dashboard/rhythms')
   return { success: true }
 }

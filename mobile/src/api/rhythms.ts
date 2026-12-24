@@ -1,5 +1,7 @@
 /** Weekly rhythms, on the same tables as app/actions/rhythm.ts. */
+import { buildHabits, type Habit, type HabitLog } from '@/core/habits';
 import { diffRhythmTasks, type Rhythm, type RhythmLine, type RhythmTask } from '@/core/rhythms';
+import { dateKeyInTimeZone, deviceTimeZone } from '@/core/tasks';
 import { local, newId } from '@/offline';
 
 import { done, fail, newestFirst, ok, type Result } from './result';
@@ -20,6 +22,7 @@ export async function listRhythms(userId: string): Promise<Result<Rhythm[]>> {
           id: t.id,
           title: t.title,
           day_of_week: t.day_of_week,
+          created_at: t.created_at ?? null,
           reminder_time:
             local()
               .where<ReminderRow>('task_reminders', { rhythm_task_id: t.id })
@@ -29,12 +32,14 @@ export async function listRhythms(userId: string): Promise<Result<Rhythm[]>> {
   );
 }
 
-export async function listRhythmLogs(userId: string, dateKey: string): Promise<Result<string[]>> {
-  return ok(
-    local()
-      .where<{ rhythm_task_id: string }>('weekly_rhythm_logs', { user_id: userId, completed_at: dateKey })
-      .map((l) => l.rhythm_task_id),
-  );
+/** Every habit with its streak, rhythm by rhythm. Days are the phone's own, like the reminders. */
+export async function listHabits(userId: string, todayKey: string): Promise<Result<{ rhythm: Rhythm; habits: Habit[] }[]>> {
+  const rhythms = await listRhythms(userId);
+  if (!rhythms.ok) return rhythms;
+  const logs = local().where<HabitLog>('weekly_rhythm_logs', { user_id: userId });
+  const zone = deviceTimeZone();
+  const dayOf = (iso: string) => dateKeyInTimeZone(new Date(iso), zone);
+  return ok(rhythms.data.map((rhythm) => ({ rhythm, habits: buildHabits({ id: rhythm.id, rows: rhythm.tasks }, logs, todayKey, dayOf) })));
 }
 
 export async function setRhythmDone(userId: string, taskId: string, dateKey: string, isDone: boolean): Promise<Result> {
@@ -63,7 +68,8 @@ export async function saveRhythm(
     local().update('weekly_rhythm_templates', templateId, { name }, label);
   }
 
-  const { remove, insert, reminderChanges } = diffRhythmTasks(input.existing?.tasks ?? [], input.lines);
+  const { remove, rename, insert, reminderChanges } = diffRhythmTasks(input.existing?.tasks ?? [], input.lines);
+  for (const { id, title } of rename) local().update('weekly_rhythm_tasks', id, { title }, label);
   const remind = (rhythm_task_id: string, reminder_time: string | null) => {
     if (reminder_time) {
       local().insert('task_reminders', { id: newId(), user_id: userId, rhythm_task_id, type: 'alarm', reminder_time, is_enabled: true }, label);

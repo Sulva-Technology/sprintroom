@@ -11,13 +11,17 @@ export function StartFocusButton({
   projectId,
   className,
   variant = 'default',
-  size = 'default'
+  size = 'default',
+  minutes = 25,
+  label = 'Start Focus'
 }: { 
   taskId: string
   projectId: string
   className?: string
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link"
   size?: "default" | "sm" | "lg" | "icon"
+  minutes?: number
+  label?: string
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const { playSound } = useFocusSound()
@@ -25,7 +29,7 @@ export function StartFocusButton({
   const handleStart = async () => {
     playSound('focus-start')
     setIsLoading(true)
-    const res = await startFocusSession(taskId, projectId)
+    const res = await startFocusSession(taskId, projectId, minutes)
     if (res?.error) {
       alert(res.error)
       setIsLoading(false)
@@ -41,7 +45,7 @@ export function StartFocusButton({
       disabled={isLoading}
     >
       {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Timer className="w-4 h-4 mr-2" />}
-      {isLoading ? 'Starting...' : 'Start Focus'}
+      {isLoading ? 'Starting...' : label}
     </Button>
   )
 }

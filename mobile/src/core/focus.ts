@@ -83,10 +83,24 @@ export function pausedSecondsToBank(pausedAt: string, now: number): number {
   return Math.max(0, Math.round((now - new Date(pausedAt).getTime()) / 1000));
 }
 
-/** When to say "one minute left", or null if there is less than a minute to go. */
-export function focusWarningAt(endsAtMs: number, now: number): number | null {
+/** When to say "one minute left", or null if there is less than a minute to go or the session is too short for it. */
+export function focusWarningAt(endsAtMs: number, now: number, durationMinutes: number): number | null {
+  if (isShortSession(durationMinutes)) return null;
   const at = endsAtMs - 60_000;
   return at > now ? at : null;
 }
 
 export const FOCUS_DURATIONS = [15, 25, 45, 60] as const;
+
+// Two-minute starts, as in lib/focus/short.ts.
+/** The smallest start: one tap, two minutes. */
+export const TWO_MINUTES = 2;
+/** What "keep going" turns it into, counting the minutes already done. */
+export const KEEP_GOING_MINUTES = 25;
+/** Too short for "almost done" warnings: they would interrupt more than they help. */
+export const isShortSession = (durationMinutes: number) => durationMinutes <= 5;
+
+/** Seconds since time ran out. Banked as a pause on "keep going", so time away never counts as focus. */
+export function overrunSeconds(s: { startedAt: string; durationMinutes: number; totalPausedSeconds: number }, now: number): number {
+  return Math.max(0, Math.round((now - new Date(s.startedAt).getTime()) / 1000 - s.durationMinutes * 60 - s.totalPausedSeconds));
+}

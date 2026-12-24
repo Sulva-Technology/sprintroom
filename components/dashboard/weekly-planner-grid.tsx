@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { format, addDays, parseISO, isToday } from 'date-fns'
+import { format, addDays, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { toggleRhythmCompletion } from '@/app/actions/rhythm'
 import { CheckCircle2, Circle, Sparkles, Settings2 } from 'lucide-react'
@@ -48,6 +48,7 @@ interface WeeklyPlannerGridProps {
   logs: RhythmLog[]
   progressByRhythmId?: Record<string, WeeklyRhythmProgress>
   weekStart: string // 'yyyy-MM-dd' of Monday
+  todayKey: string // 'yyyy-MM-dd' in the user's own time zone
 }
 
 export function WeeklyPlannerGrid({
@@ -55,6 +56,7 @@ export function WeeklyPlannerGrid({
   logs,
   progressByRhythmId = {},
   weekStart,
+  todayKey,
 }: WeeklyPlannerGridProps) {
   const [localLogs, setLocalLogs] = useState<RhythmLog[]>(logs)
   const [isPending, startTransition] = useTransition()
@@ -121,7 +123,7 @@ export function WeeklyPlannerGrid({
           Task
         </div>
         {weekDates.map((date, i) => {
-          const dayIsToday = isToday(parseISO(date))
+          const dayIsToday = date === todayKey
           return (
             <div
               key={date}
@@ -209,7 +211,7 @@ export function WeeklyPlannerGrid({
                     const scheduledTaskId = task.taskIdsByDay[gridDayOfWeek[i]]
                     const isScheduled = Boolean(scheduledTaskId)
                     const done = scheduledTaskId ? isCompleted(scheduledTaskId, date) : false
-                    const dayIsToday = isToday(parseISO(date))
+                    const dayIsToday = date === todayKey
 
                     if (!isScheduled) {
                       return (

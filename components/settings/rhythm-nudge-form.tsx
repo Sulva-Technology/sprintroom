@@ -54,8 +54,8 @@ export function RhythmNudgeForm({ enabled }: { enabled: boolean }) {
         <div>
           <p className="text-sm font-medium text-foreground">Hourly rhythm reminders</p>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Every hour from 6:00am to 6:00pm we&apos;ll remind you about today&apos;s rhythm
-            tasks until they are all cleared.
+            A reminder every hour from 6:00am to 6:00pm until today&apos;s habits are done.
+            Most people do better with one reminder at the right time: set it on the habit itself.
           </p>
         </div>
         <Button

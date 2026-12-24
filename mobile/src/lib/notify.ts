@@ -56,9 +56,9 @@ export async function ensureNotificationPermission(): Promise<boolean> {
  * (src/lib/alarms.ts). Clears the previous one first, so pause/resume never
  * double-fires.
  */
-export async function scheduleFocusWarning(endsAtMs: number | null, taskTitle: string) {
+export async function scheduleFocusWarning(endsAtMs: number | null, taskTitle: string, durationMinutes: number) {
   await cancelFocusWarning();
-  const at = endsAtMs === null ? null : focusWarningAt(endsAtMs, Date.now());
+  const at = endsAtMs === null ? null : focusWarningAt(endsAtMs, Date.now(), durationMinutes);
   if (Platform.OS === 'web' || at === null) return;
   if (!(await ensureNotificationPermission())) return;
   const id = await Notifications.scheduleNotificationAsync({

@@ -10,6 +10,9 @@ import { RecentActivity } from '@/components/dashboard/recent-activity'
 import { Activity } from 'lucide-react'
 import { TeamPulseHeader } from '@/components/team/team-pulse-header'
 import { MembersPanel } from '@/components/team/members-panel'
+import { TeamWeek } from '@/components/team/team-week'
+import { teamWeek } from '@/lib/habits'
+import { dateKeyInTimeZone } from '@/lib/tasks/my-day'
 import type { WorkspaceRole } from '@/app/actions/roles'
 
 // Data Helpers
@@ -223,6 +226,10 @@ export default async function TeamPulsePage() {
     }
   })
 
+  const { data: viewer } = await supabase.from('profiles').select('timezone').eq('id', user.id).single()
+  const todayKey = dateKeyInTimeZone(now, viewer?.timezone)
+  const week = teamWeek(userIds, recentSessions ?? [], todayKey, (iso) => dateKeyInTimeZone(new Date(iso), viewer?.timezone))
+
   // 8. Fetch Recent Activity
   const { data: activityLogsRaw } = await supabase
     .from('task_activity')
@@ -250,6 +257,8 @@ export default async function TeamPulsePage() {
       />
 
       <TeamHealthCard stats={teamStats} insight={insightMsg} />
+
+      <TeamWeek week={week} names={new Map(teamMembers.map((m) => [m.id, m.name]))} todayKey={todayKey} />
 
       <section>
         <div className="flex items-center gap-2 mb-4">

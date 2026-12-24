@@ -11,11 +11,14 @@ import { Loader2 } from 'lucide-react'
 export function CompleteFocusForm({ 
   sessionId, 
   finalDistractions = 0,
-  isAbandonedRecovery = false
+  isAbandonedRecovery = false,
+  noteOptional = false
 }: { 
   sessionId: string
   finalDistractions?: number
   isAbandonedRecovery?: boolean
+  /** Two minutes is about showing up, so writing about it is up to them. */
+  noteOptional?: boolean
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -29,7 +32,7 @@ export function CompleteFocusForm({
     const progressNote = formData.get('progressNote') as string
     const isMeaningful = formData.get('isMeaningful') === 'on'
     
-    if (!progressNote || progressNote.trim().length < 3) {
+    if (!noteOptional && (!progressNote || progressNote.trim().length < 3)) {
       setError('Please write a brief note about what you accomplished.')
       setIsLoading(false)
       return
@@ -45,7 +48,7 @@ export function CompleteFocusForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-left w-full">
       <div className="space-y-2">
-        <Label htmlFor="progressNote" className="font-semibold text-slate-700">What did you accomplish?</Label>
+        <Label htmlFor="progressNote" className="font-semibold text-slate-700">What did you accomplish?{noteOptional && <span className="font-normal text-slate-500"> (optional)</span>}</Label>
         <Textarea 
           id="progressNote"
           name="progressNote"

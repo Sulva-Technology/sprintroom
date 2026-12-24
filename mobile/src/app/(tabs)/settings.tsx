@@ -70,7 +70,7 @@ export default function Settings() {
         <>
           <Row title="Team pulse" detail="Who is focusing, blocked or overdue" onPress={() => router.push('/team')} />
           <Row title="Cycle" detail="This week's commitment" onPress={() => router.push('/cycle')} />
-          <Row title="Rhythms" detail="Weekly habits and reminders" onPress={() => router.push('/rhythms')} />
+          <Row title="Rhythms" detail="Habits, streaks and reminders" onPress={() => router.push('/rhythms')} />
           <Row title="Finances" detail="Income and expenses" onPress={() => router.push('/finances')} />
           <Row title="Members" detail="Invite people, change roles" onPress={() => router.push('/workspace/members')} />
         </>

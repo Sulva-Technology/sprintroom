@@ -36,6 +36,7 @@ import {
 import { getTaskDetails } from "@/app/actions/task-fetcher";
 import { assignOwner } from "@/app/actions/tasks";
 import { StartFocusButton } from "@/components/focus/start-focus-button";
+import { focusedMinutes, TWO_MINUTES } from "@/lib/focus/short";
 import { TaskEditFields } from "@/components/tasks/task-edit-fields";
 import { LabelPicker } from "@/components/tasks/label-picker";
 import { SubtasksSection } from "@/components/tasks/subtasks-section";
@@ -337,6 +338,15 @@ export function TaskDetailDrawer({
               </div>
 
               <div className="flex items-center gap-3 shrink-0">
+                <StartFocusButton
+                  taskId={taskId}
+                  projectId={projectId}
+                  size="lg"
+                  variant="outline"
+                  minutes={TWO_MINUTES}
+                  label="Just 2 min"
+                  className="rounded-full h-11 px-5 bg-white"
+                />
                 <StartFocusButton
                   taskId={taskId}
                   projectId={projectId}
@@ -672,7 +682,7 @@ export function TaskDetailDrawer({
                               {session.status}
                             </span>
                             <span className="text-xs font-semibold text-slate-400">
-                              {session.duration_minutes}m •{" "}
+                              {focusedMinutes(session)}m •{" "}
                               {formatDistanceToNow(
                                 new Date(session.created_at),
                                 { addSuffix: true },

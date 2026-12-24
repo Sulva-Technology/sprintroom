@@ -4,8 +4,11 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import { loadTeamData } from '@/api/team';
 import { Card, Empty, ErrorBanner, Loading, Screen, SectionHeader, Title } from '@/components/ui';
+import { Quote } from '@/components/quote';
 import { WorkspaceGate } from '@/components/workspace-gate';
+import { teamWeek } from '@/core/habits';
 import { computeTeamPulse, describeActivity, initials, timeAgo } from '@/core/pulse';
+import { dateKeyInTimeZone, deviceTimeZone } from '@/core/tasks';
 import { useData } from '@/lib/use-data';
 import { useNow } from '@/lib/use-now';
 import { radius, space, useColors, type Palette } from '@/lib/theme';
@@ -39,6 +42,9 @@ function Team() {
   const taskTitles = useMemo(() => new Map((data?.tasks ?? []).map((t) => [t.id, t.title])), [data]);
   const now = useNow(60_000);
   const pulse = data && now ? computeTeamPulse(data.tasks, data.sessions, new Date(now)) : null;
+  const zone = deviceTimeZone();
+  const dayOf = (iso: string) => dateKeyInTimeZone(new Date(iso), zone);
+  const week = data && now ? teamWeek(data.members.map((m) => m.id), data.sessions, dayOf(new Date(now).toISOString()), dayOf) : [];
   const openTask = (id: string) => router.push({ pathname: '/task/[id]', params: { id } });
 
   return (
@@ -55,6 +61,24 @@ function Team() {
             <Stat label="Blocked" value={pulse.blocked.length} tone={pulse.blocked.length ? c.danger : undefined} c={c} />
             <Stat label="Overdue" value={pulse.overdueCount} tone={pulse.overdueCount ? c.warning : undefined} c={c} />
           </View>
+
+          <SectionHeader>Showing up</SectionHeader>
+          <Card style={{ gap: space.md }}>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>
+              {week.filter((p) => p.count > 0).length} of {week.length} {week.length === 1 ? 'person' : 'people'} finished a focus session in the last 7 days. Even two minutes counts.
+            </Text>
+            {week.map((p) => (
+              <View key={p.id} style={styles.week} accessible accessibilityLabel={`${names.get(p.id) ?? 'Teammate'}: ${p.count} of the last 7 days`}>
+                <Text style={{ color: c.text, fontWeight: '600', flex: 1 }} numberOfLines={1}>
+                  {names.get(p.id) ?? 'Teammate'}
+                </Text>
+                {p.days.map((d) => (
+                  <View key={d.date} style={[styles.weekDay, d.showedUp ? { backgroundColor: c.primary } : { borderWidth: 1, borderColor: c.textMuted }]} />
+                ))}
+              </View>
+            ))}
+            <Quote moment="team" style={{ marginBottom: 0 }} />
+          </Card>
 
           <SectionHeader>Focusing now</SectionHeader>
           {pulse.activeNow.length === 0 ? (
@@ -163,6 +187,8 @@ const styles = StyleSheet.create({
   },
   statValue: { fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
   statLabel: { fontSize: 13, marginTop: 2 },
+  week: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  weekDay: { width: 16, height: 16, borderRadius: 5 },
   person: {
     flexDirection: 'row',
     alignItems: 'center',

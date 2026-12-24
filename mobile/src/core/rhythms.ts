@@ -7,14 +7,20 @@ export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as con
 /** Monday first, the order people plan a week in. Values are day_of_week (0 = Sunday). */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
-export type RhythmTask = { id: string; title: string; day_of_week: number; reminder_time: string | null };
+export type RhythmTask = { id: string; title: string; day_of_week: number; reminder_time: string | null; created_at?: string | null };
 export type Rhythm = { id: string; name: string; description: string | null; tasks: RhythmTask[] };
-export type RhythmLine = { title: string; days: number[]; reminder: string };
+export type RhythmLine = {
+  title: string;
+  days: number[];
+  reminder: string;
+  /** The habit's title before this edit, so a rename keeps its streak. */
+  was?: string;
+};
 
 export function toLines(tasks: RhythmTask[]): RhythmLine[] {
   const byTitle = new Map<string, RhythmLine>();
   for (const t of tasks) {
-    const line = byTitle.get(t.title) ?? { title: t.title, days: [], reminder: '' };
+    const line = byTitle.get(t.title) ?? { title: t.title, days: [], reminder: '', was: t.title };
     if (!line.days.includes(t.day_of_week)) line.days.push(t.day_of_week);
     if (!line.reminder && t.reminder_time) line.reminder = t.reminder_time.slice(0, 5);
     byTitle.set(t.title, line);
@@ -51,33 +57,46 @@ export function rhythmProblem(name: string, lines: RhythmLine[]): string | null 
 export type WantedTask = { title: string; day_of_week: number; reminder_time: string | null };
 
 /**
- * What to change so the stored rows match the edited lines. Rows that stay are
- * kept rather than recreated, because completion history hangs off their ids.
+ * What to change so the stored rows match the edited lines. Rows that stay,
+ * renamed ones included, are kept rather than recreated: every tick, and so
+ * every streak, hangs off their ids. Same rule as the web's diffRhythmTasks
+ * (lib/weekly-rhythm.ts).
  */
 export function diffRhythmTasks(existing: RhythmTask[], lines: RhythmLine[]) {
-  const wanted = new Map<string, WantedTask>();
-  for (const l of lines) {
+  const titles = new Set(existing.map((t) => t.title));
+  // The old name may be out of date, e.g. already renamed on the web.
+  const renamedFrom = (l: RhythmLine) => (l.was && titles.has(l.was) ? l.was : null);
+  const claims = new Map<string, WantedTask>();
+  const insert: WantedTask[] = [];
+  // Renamed habits first: a new habit may reuse the old name of one.
+  for (const l of [...lines.filter(renamedFrom), ...lines.filter((x) => !renamedFrom(x))]) {
     const title = l.title.trim();
     if (!title) continue;
     for (const day of l.days) {
-      wanted.set(`${title}::${day}`, { title, day_of_week: day, reminder_time: parseTime(l.reminder) });
+      const task = { title, day_of_week: day, reminder_time: parseTime(l.reminder) };
+      const key = `${renamedFrom(l) ?? title}::${day}`;
+      if (claims.has(key)) insert.push(task);
+      else claims.set(key, task);
     }
   }
   const remove: string[] = [];
+  const rename: { id: string; title: string }[] = [];
   const reminderChanges: { id: string; reminder_time: string | null }[] = [];
   for (const t of existing) {
     const key = `${t.title}::${t.day_of_week}`;
-    const want = wanted.get(key);
+    const want = claims.get(key);
     if (!want) {
       remove.push(t.id);
       continue;
     }
+    if (want.title !== t.title) rename.push({ id: t.id, title: want.title });
     if ((t.reminder_time?.slice(0, 5) ?? null) !== want.reminder_time) {
       reminderChanges.push({ id: t.id, reminder_time: want.reminder_time });
     }
-    wanted.delete(key);
+    claims.delete(key);
   }
-  return { remove, insert: Array.from(wanted.values()), reminderChanges };
+  insert.push(...claims.values());
+  return { remove, rename, insert, reminderChanges };
 }
 
 export function weekdayOf(dateKey: string): number {

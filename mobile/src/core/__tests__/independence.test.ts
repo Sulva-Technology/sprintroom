@@ -81,17 +81,30 @@ describe('rhythms', () => {
 
   it('folds one row per day into one line per habit', () => {
     expect(toLines([task('1', 'Plan', 1, '07:30:00'), task('2', 'Plan', 3, '07:30:00'), task('3', 'Review', 5)])).toEqual([
-      { title: 'Plan', days: [1, 3], reminder: '07:30' },
-      { title: 'Review', days: [5], reminder: '' },
+      { title: 'Plan', days: [1, 3], reminder: '07:30', was: 'Plan' },
+      { title: 'Review', days: [5], reminder: '', was: 'Review' },
     ]);
   });
   it('keeps the ids of unchanged days, because completion history hangs off them', () => {
     const existing = [task('1', 'Plan', 1, '07:30:00'), task('2', 'Plan', 3, '07:30:00')];
     expect(diffRhythmTasks(existing, [{ title: 'Plan', days: [1, 5], reminder: '07:30' }])).toEqual({
       remove: ['2'],
+      rename: [],
       insert: [{ title: 'Plan', day_of_week: 5, reminder_time: '07:30' }],
       reminderChanges: [],
     });
+  });
+  it('keeps the streak of a renamed habit, even when a new one takes its old name', () => {
+    const existing = [task('1', 'Plan', 1), task('2', 'Plan', 3)];
+    const lines = [{ title: 'Plan', days: [1], reminder: '' }, { title: 'Plan and pray', days: [1, 3], reminder: '', was: 'Plan' }];
+    expect(diffRhythmTasks(existing, lines)).toEqual({
+      remove: [],
+      rename: [{ id: '1', title: 'Plan and pray' }, { id: '2', title: 'Plan and pray' }],
+      insert: [{ title: 'Plan', day_of_week: 1, reminder_time: null }],
+      reminderChanges: [],
+    });
+    // Renamed on the web while this phone was editing.
+    expect(diffRhythmTasks(existing, [{ title: 'Plan', days: [1, 3], reminder: '', was: 'Old name' }]).remove).toEqual([]);
   });
   it('changes a reminder in place, including clearing it', () => {
     const existing = [task('1', 'Plan', 1, '07:30:00')];

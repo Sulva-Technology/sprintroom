@@ -7,6 +7,10 @@ import { formatDistanceToNow, format } from 'date-fns'
 import Link from 'next/link'
 import { ScheduleFocusDialog } from '@/components/schedule-focus-dialog'
 import { UpcomingSchedulesList } from '@/components/upcoming-schedules-list'
+import { StartFocusButton } from '@/components/dashboard/start-focus-button'
+import { focusedMinutes } from '@/lib/focus/short'
+import { Quote } from '@/components/common/quote'
+import { dateKeyInTimeZone } from '@/lib/tasks/my-day'
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active-workspace'
 
 export default async function FocusSessionsPage() {
@@ -19,6 +23,8 @@ export default async function FocusSessionsPage() {
   // auto-starts a session the owner cannot see (RLS scopes focus_sessions by
   // workspace membership).
   const activeWorkspaceId = await resolveActiveWorkspaceId()
+
+  const { data: profile } = await supabase.from('profiles').select('timezone').eq('id', user.id).single()
 
   // Fetch recent focus sessions
   const { data: sessions } = await supabase
@@ -40,7 +46,7 @@ export default async function FocusSessionsPage() {
 
   // Compute stats
   const completedSessions = sessions?.filter(s => s.status === 'completed') || []
-  const totalMinutes = completedSessions.reduce((acc, s) => acc + (s.duration_minutes || 0), 0)
+  const totalMinutes = completedSessions.reduce((acc, s) => acc + focusedMinutes(s), 0)
   const hours = Math.floor(totalMinutes / 60)
   const mins = totalMinutes % 60
 
@@ -64,10 +70,12 @@ export default async function FocusSessionsPage() {
         <div>
           <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-1">Focus Sessions</h1>
           <p className="text-muted-foreground font-medium text-sm md:text-base">
-            Track your deep work intervals and distraction trends.
+            Hard to begin? Do just two minutes.
           </p>
+          <Quote moment="start" dateKey={dateKeyInTimeZone(new Date(), profile?.timezone)} className="mt-2" />
         </div>
-        <div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <StartFocusButton />
           <ScheduleFocusDialog workspaceId={activeWorkspaceId} />
         </div>
       </div>
@@ -125,7 +133,7 @@ export default async function FocusSessionsPage() {
                     </div>
                     <div>
                       <h4 className="font-bold text-foreground leading-snug">
-                        {task?.title || 'Unknown Task'}
+                        {task?.title || 'Instant focus'}
                       </h4>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs font-medium text-muted-foreground">
                         <span className="flex items-center gap-1">
@@ -135,7 +143,7 @@ export default async function FocusSessionsPage() {
                         <span>•</span>
                         <span>{formatDistanceToNow(new Date(session.started_at), { addSuffix: true })}</span>
                         <span>•</span>
-                        <span>{session.duration_minutes}m duration</span>
+                        <span>{focusedMinutes(session)} min</span>
                       </div>
                     </div>
                   </div>
