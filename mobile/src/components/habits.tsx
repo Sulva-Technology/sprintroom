@@ -25,7 +25,7 @@ export function HabitChain({ chain }: { chain: ChainDay[] }) {
           <View key={d.date} style={[styles.day, look[d.state]]} />
         ))}
       </View>
-      <Text style={{ color: c.textMuted, fontSize: 12 }}>{chainSummary(chain)}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13 }}>{chainSummary(chain)}</Text>
     </View>
   );
 }
@@ -48,9 +48,9 @@ function HabitRow({ habit, onPress }: { habit: Habit; onPress: () => void }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 16, color: doneToday ? c.textMuted : c.text, textDecorationLine: doneToday ? 'line-through' : 'none' }}>{habit.title}</Text>
-        {comeback ? <Text style={{ color: c.warning, fontSize: 13 }}>{comeback}</Text> : null}
+        {comeback ? <Text style={{ color: c.warning, fontSize: 14 }}>{comeback}</Text> : null}
       </View>
-      {streak ? <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{doneToday ? `🔥 ${streak}` : streak}</Text> : null}
+      {streak ? <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{doneToday ? `🔥 ${streak}` : streak}</Text> : null}
     </Pressable>
   );
 }
@@ -73,8 +73,8 @@ export function HabitsToday({ habits, todayKey, link }: { habits: Habit[]; today
       <SectionHeader
         right={
           link ? (
-            <Pressable accessibilityRole="link" onPress={() => router.push('/rhythms')} hitSlop={12}>
-              <Text style={{ color: c.primary, fontSize: 13, fontWeight: '600' }}>See streaks</Text>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/rhythms')} hitSlop={14}>
+              <Text style={{ color: c.primary, fontSize: 14, fontWeight: '600' }}>See streaks</Text>
             </Pressable>
           ) : undefined
         }>

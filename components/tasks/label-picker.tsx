@@ -73,8 +73,8 @@ export function LabelPicker({
             aria-pressed={selected.has(label.id)}
             className={
               selected.has(label.id)
-                ? `rounded-md border px-2 py-0.5 text-xs font-semibold ${labelStyle(label.color)}`
-                : 'rounded-md border border-dashed border-slate-300 px-2 py-0.5 text-xs text-slate-500'
+                ? `min-h-11 rounded-lg border px-3 text-sm font-semibold md:min-h-8 ${labelStyle(label.color)}`
+                : 'rounded-md border border-dashed border-slate-300 min-h-11 px-3 text-sm text-slate-500 md:min-h-8'
             }
           >
             {label.name}
@@ -82,7 +82,7 @@ export function LabelPicker({
         ))}
       </div>
       <form onSubmit={add} className="flex max-w-xs gap-2">
-        <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="New label" aria-label="New label" disabled={pending} className="h-8" />
+        <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="New label" aria-label="New label" disabled={pending} />
         <Button type="submit" size="sm" disabled={pending || !draft.trim()}>Add</Button>
       </form>
     </div>

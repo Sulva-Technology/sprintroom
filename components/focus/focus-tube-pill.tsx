@@ -15,7 +15,7 @@ export function FocusTubePill({ taskTitle, formattedTime, progressPercent, isCom
     <button 
       onClick={onExpand}
       className={`
-        flex items-center gap-3 px-4 py-2 rounded-full shadow-lg backdrop-blur-md border 
+        flex items-center gap-3 px-4 min-h-11 rounded-full shadow-lg backdrop-blur-md border
         transition-all hover:scale-105 active:scale-95 group relative overflow-hidden
         ${isComplete 
           ? 'bg-emerald-500/90 border-emerald-400 text-white shadow-emerald-500/20' 

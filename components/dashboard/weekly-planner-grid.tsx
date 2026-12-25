@@ -21,7 +21,7 @@ const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 // Shared by the header row and every task row so the columns stay aligned
 // inside the horizontally scrollable container.
-const GRID_TEMPLATE = 'minmax(180px, 240px) repeat(7, minmax(56px, 1fr))'
+const GRID_COLUMNS = 'grid-cols-7 md:grid-cols-[minmax(180px,240px)_repeat(7,minmax(56px,1fr))]'
 
 interface RhythmTask {
   id: string
@@ -110,16 +110,15 @@ export function WeeklyPlannerGrid({
   if (rhythms.length === 0) return null
 
   return (
-    // overflow-x-auto (not overflow-hidden): the grid's min width is ~600px, so
-    // on a phone the last days used to be clipped with no way to reach them.
+    // On a phone each title sits above its seven days, so the whole week, today
+    // included, fits without scrolling sideways.
     <div className="bg-white border border-border/50 rounded-3xl shadow-sm overflow-x-auto overscroll-x-contain">
-      <div className="min-w-[640px]">
+      <div className="md:min-w-[640px]">
       {/* Column Headers */}
       <div
-        className="grid border-b border-border/40"
-        style={{ gridTemplateColumns: GRID_TEMPLATE }}
+        className={cn('grid border-b border-border/40', GRID_COLUMNS)}
       >
-        <div className="p-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-r border-border/30">
+        <div className="hidden md:block p-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-r border-border/30">
           Task
         </div>
         {weekDates.map((date, i) => {
@@ -128,7 +127,7 @@ export function WeeklyPlannerGrid({
             <div
               key={date}
               className={cn(
-                'p-3 text-center border-r border-border/20 last:border-r-0',
+                'px-0 py-3 md:px-3 text-center border-r border-border/20 last:border-r-0',
                 dayIsToday && 'bg-primary/5'
               )}
             >
@@ -170,15 +169,15 @@ export function WeeklyPlannerGrid({
               </div>
               <div className="flex items-center gap-2">
                 {progress && (
-                  <div className="rounded-full border border-border/50 bg-white px-2.5 py-1 text-[10px] font-semibold normal-case tracking-normal text-slate-600">
+                  <div className="rounded-full border border-border/50 bg-white px-2.5 py-1 text-xs font-semibold normal-case tracking-normal text-slate-600">
                     {progress.completed}/{progress.scheduled} done - {progress.completionRate}%
                   </div>
                 )}
                 <RhythmSettingsDialog
                   initialData={rhythm}
                   trigger={
-                    <button className="p-1 hover:bg-slate-200 rounded-md transition-colors text-slate-400 hover:text-slate-600">
-                      <Settings2 className="w-3.5 h-3.5" />
+                    <button aria-label={`Edit ${rhythm.name}`} className="tap p-1.5 hover:bg-slate-200 rounded-md transition-colors text-slate-400 hover:text-slate-600">
+                      <Settings2 className="w-5 h-5" />
                     </button>
                   }
                 />
@@ -196,12 +195,11 @@ export function WeeklyPlannerGrid({
               return (
                 <div
                   key={task.id}
-                  className="grid border-b border-border/10 last:border-b-0 hover:bg-slate-50/50 transition-colors"
-                  style={{ gridTemplateColumns: GRID_TEMPLATE }}
+                  className={cn('grid border-b border-border/10 last:border-b-0 hover:bg-slate-50/50 transition-colors', GRID_COLUMNS)}
                 >
                   {/* Task name */}
-                  <div className="p-3 px-4 flex items-center border-r border-border/20">
-                    <span className="text-sm font-medium text-foreground truncate">
+                  <div className="col-span-7 px-4 pt-3 md:col-span-1 md:py-3 flex items-center md:border-r border-border/20">
+                    <span className="text-base md:text-sm font-medium text-foreground md:truncate">
                       {task.title}
                     </span>
                   </div>
@@ -218,7 +216,7 @@ export function WeeklyPlannerGrid({
                         <div
                           key={date}
                           className={cn(
-                            'border-r border-border/10 last:border-r-0 flex items-center justify-center p-2',
+                            'border-r border-border/10 last:border-r-0 flex items-center justify-center px-0 py-2 md:px-2',
                             dayIsToday && 'bg-primary/5'
                           )}
                         >
@@ -231,7 +229,7 @@ export function WeeklyPlannerGrid({
                       <div
                         key={date}
                         className={cn(
-                          'border-r border-border/10 last:border-r-0 flex items-center justify-center p-2',
+                          'border-r border-border/10 last:border-r-0 flex items-center justify-center px-0 py-2 md:px-2',
                           dayIsToday && 'bg-primary/5'
                         )}
                       >
@@ -300,7 +298,7 @@ function GridCell({
             onClick={handleCheck}
             disabled={isPending}
             className={cn(
-              'w-8 h-8 rounded-lg flex items-center justify-center transition-all focus-visible:ring-2 focus-visible:ring-primary outline-none',
+              'tap w-9 h-9 rounded-lg flex items-center justify-center transition-all focus-visible:ring-2 focus-visible:ring-primary outline-none',
               done
                 ? 'bg-primary/10 text-primary hover:bg-red-50 hover:text-red-500'
                 : 'border-2 border-dashed border-border/60 hover:border-primary hover:bg-primary/5 text-transparent hover:text-primary/30'
@@ -347,14 +345,14 @@ function GridCell({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-lg flex-1 h-9"
+            className="rounded-lg flex-1"
             onClick={() => setOpen(false)}
           >
             Cancel
           </Button>
           <Button
             size="sm"
-            className="rounded-lg flex-1 h-9"
+            className="rounded-lg flex-1"
             onClick={handleSubmitProof}
           >
             Mark Done

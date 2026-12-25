@@ -53,7 +53,7 @@ export function WorkspaceSwitcher({ workspaces, activeWorkspaceId }: { workspace
                 className="rounded-lg py-2 px-3 flex items-center justify-between cursor-pointer"
               >
                   <div className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded border bg-muted flex items-center justify-center text-[10px] font-bold shrink-0">
+                    <div className="w-6 h-6 rounded border bg-muted flex items-center justify-center text-xs font-bold shrink-0">
                       {ws.initial || ws.name?.substring(0, 2).toUpperCase() || 'W'}
                     </div>
                     <span className="text-sm font-medium">{ws.name}</span>

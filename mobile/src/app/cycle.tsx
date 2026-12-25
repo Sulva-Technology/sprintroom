@@ -5,7 +5,7 @@ import { TaskRow } from '@/components/task-row';
 import { Body, Button, Card, ErrorBanner, Loading, ProgressBar, Row, Screen, SectionHeader } from '@/components/ui';
 import { WorkspaceGate } from '@/components/workspace-gate';
 import { cycleDaysLeft, cycleProgress } from '@/core/cycles';
-import { dateKeyInTimeZone } from '@/core/tasks';
+import { dateKeyInTimeZone, shortDate } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
 import { space, useColors } from '@/lib/theme';
 import { useAction } from '@/lib/use-action';
@@ -58,7 +58,7 @@ function CycleView() {
           <Card>
             <Body style={{ fontWeight: '700', fontSize: 20 }}>{data.current.name}</Body>
             <Body muted style={{ marginBottom: space.md }}>
-              {data.current.starts_on} to {data.current.ends_on} · {cycleDaysLeft(data.current, todayKey)} days left
+              {shortDate(data.current.starts_on, todayKey)} to {shortDate(data.current.ends_on, todayKey)} · {cycleDaysLeft(data.current, todayKey)} days left
             </Body>
             <ProgressBar percent={progress.percent} />
             <Body muted style={{ marginTop: space.sm }}>

@@ -53,14 +53,14 @@ export function initialsOf(name?: string | null) {
 export function OwnerAvatar({ task }: { task: any }) {
   const owner = task.owner
   return (
-    <Avatar title={owner?.full_name || 'Unassigned'} className="h-6 w-6 border bg-slate-100">
+    <Avatar title={owner?.full_name || 'Unassigned'} className="h-7 w-7 border bg-slate-100">
       {task.owner_id ? (
         <>
           <AvatarImage src={owner?.avatar_url || undefined} alt={owner?.full_name || ''} />
-          <AvatarFallback className="text-[9px] font-bold">{initialsOf(owner?.full_name)}</AvatarFallback>
+          <AvatarFallback className="text-xs font-bold">{initialsOf(owner?.full_name)}</AvatarFallback>
         </>
       ) : (
-        <AvatarFallback className="border border-dashed border-slate-300 bg-slate-50 text-[9px] text-slate-400">?</AvatarFallback>
+        <AvatarFallback className="border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-400">?</AvatarFallback>
       )}
     </Avatar>
   )
@@ -72,7 +72,7 @@ export function LabelChips({ task, labelsById }: { task: any; labelsById: Map<st
   return (
     <span className="flex flex-wrap gap-1">
       {labels.map((l) => (
-        <span key={l.id} className={cn('rounded-md border px-1.5 py-0.5 text-[10px] font-semibold', labelStyle(l.color))}>
+        <span key={l.id} className={cn('rounded-md border px-1.5 py-0.5 text-xs font-semibold', labelStyle(l.color))}>
           {l.name}
         </span>
       ))}
@@ -91,7 +91,7 @@ export function StatusSelect({ task, canEdit, onMove }: { task: any; canEdit: bo
       value={task.status}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => onMove(task, e.target.value)}
-      className="h-7 rounded-md border border-border bg-white px-1.5 text-xs font-semibold text-slate-700"
+      className="h-9 rounded-md border border-border bg-white px-2 text-sm font-semibold text-slate-700"
     >
       {TASK_STATUSES.map((s) => (
         <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -110,7 +110,7 @@ export function TaskBadges({ task }: { task: any }) {
       {total > 0 && (
         <span
           title={`${task.subtask_done} of ${total} subtasks done`}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-600"
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-bold text-slate-600"
         >
           <ListTree className="h-3 w-3" />
           {task.subtask_done}/{total}
@@ -119,7 +119,7 @@ export function TaskBadges({ task }: { task: any }) {
       {waiting > 0 && (
         <span
           title={`Waiting on ${waiting} unfinished prerequisite${waiting === 1 ? '' : 's'}`}
-          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700"
         >
           <Lock className="h-3 w-3" />
           Waiting on {waiting}
@@ -136,14 +136,16 @@ export function SelectBox({ checked, indeterminate = false, onChange, label }: {
     if (ref.current) ref.current.indeterminate = indeterminate && !checked
   }, [indeterminate, checked])
   return (
-    <input
-      ref={ref}
-      type="checkbox"
-      aria-label={label}
-      checked={checked}
-      onClick={(e) => e.stopPropagation()}
-      onChange={(e) => onChange(e.target.checked)}
-      className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
-    />
+    // The label gives a small box a full-size tap.
+    <label onClick={(e) => e.stopPropagation()} className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+      <input
+        ref={ref}
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-5 w-5 cursor-pointer accent-primary"
+      />
+    </label>
   )
 }

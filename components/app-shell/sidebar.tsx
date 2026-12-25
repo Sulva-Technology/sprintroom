@@ -57,7 +57,7 @@ export function Sidebar({
           <div className="px-1 text-sm">
             <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-2">
               <span>Recent Projects</span>
-              <Link href="/dashboard/projects?new=true" aria-label="New project" className="hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary rounded p-0.5"><Plus className="w-3.5 h-3.5"/></Link>
+              <Link href="/dashboard/projects?new=true" aria-label="New project" className="hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary rounded p-1.5"><Plus className="w-4 h-4"/></Link>
             </div>
             <ul className="space-y-0.5">
               {displayProjects.map((proj: any) => (

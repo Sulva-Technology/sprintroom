@@ -105,6 +105,8 @@ describe('dates', () => {
     expect(describeDeadline('2026-12-21T12:00:00.000Z', '2026-12-20')).toBe('Due tomorrow');
     expect(describeDeadline('2026-12-17T12:00:00.000Z', '2026-12-20')).toBe('3 days overdue');
     expect(describeDeadline(null, '2026-12-20')).toBeNull();
+    expect(describeDeadline('2026-12-30T12:00:00.000Z', '2026-12-20')).toBe('Due Dec 30');
+    expect(describeDeadline('2027-01-05T12:00:00.000Z', '2026-12-20')).toBe('Due Jan 5, 2027');
   });
   it('finds the running cycle', () => {
     const cycles = [

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme {
+  /* The smallest text in the app. Nothing should go below it. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 }
@@ -53,6 +56,45 @@
   }
   body {
     @apply bg-[color:var(--background)] text-[color:var(--foreground)] antialiased font-sans transition-colors duration-300;
+  }
+}
+
+/* Fingers need about 44px, whatever height a control asks for. 16px text in
+   fields also stops iPhones zooming the page when one is tapped. */
+@media (max-width: 767px), (pointer: coarse) {
+  /* The class, not data-slot: a button that opens a dialog carries the dialog's slot. */
+  [class~="group/button"],
+  [data-slot="select-trigger"],
+  [data-slot="tabs-trigger"],
+  [data-slot="dropdown-menu-item"],
+  select,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]) {
+    min-height: 2.75rem;
+  }
+  [class~="group/button"] {
+    min-width: 2.75rem;
+  }
+  [data-slot="tabs-list"] {
+    height: auto !important;
+  }
+  select,
+  textarea,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]) {
+    font-size: 1rem;
+  }
+}
+
+/* A small icon that still takes a full-size tap. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    transform: translate(-50%, -50%);
   }
 }
 

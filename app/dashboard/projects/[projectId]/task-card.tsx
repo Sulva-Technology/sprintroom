@@ -70,11 +70,11 @@ export function TaskCard({
         {/* Top Labels */}
         <div className="flex items-start justify-between mb-2">
           <div className="flex gap-1.5 flex-wrap">
-            {task.priority === 'high' && <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">High</span>}
-            {isOverdue && <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-md"><AlertCircle className="w-3 h-3"/> Overdue</span>}
-            {task.carry_over_count > 0 && <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">Carried ×{task.carry_over_count}</span>}
+            {task.priority === 'high' && <span className="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">High</span>}
+            {isOverdue && <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-md"><AlertCircle className="w-3 h-3"/> Overdue</span>}
+            {task.carry_over_count > 0 && <span className="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">Carried ×{task.carry_over_count}</span>}
             {labels.map((l) => (
-              <span key={l.id} className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-md border', labelStyle(l.color))}>{l.name}</span>
+              <span key={l.id} className={cn('text-xs font-semibold px-1.5 py-0.5 rounded-md border', labelStyle(l.color))}>{l.name}</span>
             ))}
           </div>
           {canEdit && (
@@ -85,7 +85,7 @@ export function TaskCard({
         </div>
 
         {/* Content */}
-        <h4 className={cn("font-medium text-sm text-foreground mb-1 leading-snug", task.status === 'done' && "line-through text-slate-500")}>
+        <h4 className={cn("font-medium text-base md:text-sm text-foreground mb-1 leading-snug", task.status === 'done' && "line-through text-slate-500")}>
           {task.title}
         </h4>
         
@@ -102,15 +102,15 @@ export function TaskCard({
           <div className="flex items-center gap-3">
             <Avatar
               title={owner?.full_name || 'Unassigned'}
-              className="w-6 h-6 border bg-slate-100 text-slate-600 font-bold outline-1 outline-offset-1 outline-transparent group-hover:outline-slate-200 transition-all"
+              className="w-7 h-7 border bg-slate-100 text-slate-600 font-bold outline-1 outline-offset-1 outline-transparent group-hover:outline-slate-200 transition-all"
             >
               {task.owner_id ? (
                 <>
                   <AvatarImage src={owner?.avatar_url || undefined} alt={owner?.full_name || ''} />
-                  <AvatarFallback className="text-[9px]">{ownerInitials}</AvatarFallback>
+                  <AvatarFallback className="text-xs">{ownerInitials}</AvatarFallback>
                 </>
               ) : (
-                <AvatarFallback className="text-[9px] bg-dashed border border-slate-300 bg-slate-50 text-slate-400">?</AvatarFallback>
+                <AvatarFallback className="text-xs bg-dashed border border-slate-300 bg-slate-50 text-slate-400">?</AvatarFallback>
               )}
             </Avatar>
             
@@ -128,7 +128,7 @@ export function TaskCard({
               variant="ghost"
               onClick={handleFocus}
               disabled={focusing}
-              className="h-7 px-2 text-xs font-semibold text-primary hover:bg-primary/5 hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"
+              className="px-2 text-xs font-semibold text-primary hover:bg-primary/5 hover:text-primary [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
              >
               {focusing ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Timer className="w-3.5 h-3.5 mr-1" />} Focus
              </Button>

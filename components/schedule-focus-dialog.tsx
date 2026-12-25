@@ -54,7 +54,7 @@ export function ScheduleFocusDialog({ taskId, projectId, workspaceId }: { taskId
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={(
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100">
+          <Button variant="outline" size="sm" className="gap-1.5 rounded-full border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100">
             <CalendarClock className="w-3.5 h-3.5" />
             Schedule Focus
           </Button>

@@ -69,10 +69,10 @@ export function StatusMenu({ task, projectId, onMove }: { task: any, projectId: 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<button className="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-md hover:bg-slate-100" disabled={isUpdating} />}>
-            {isUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MoreHorizontal className="w-4 h-4" />}
+        <DropdownMenuTrigger render={<button className="text-slate-400 hover:text-slate-700 transition-colors tap p-1.5 rounded-md hover:bg-slate-100" aria-label={`Actions for ${task.title}`} disabled={isUpdating} />}>
+            {isUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MoreHorizontal className="w-5 h-5" />}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40 rounded-xl">
+        <DropdownMenuContent align="end" className="w-48 rounded-xl">
           {STATUSES.map(s => (
             <DropdownMenuItem 
               key={s} 

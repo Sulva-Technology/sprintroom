@@ -272,7 +272,7 @@ export function TaskDetailDrawer({
             <div className="py-6 flex flex-col md:flex-row md:items-start justify-between gap-6">
               <div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="px-2.5 py-1 uppercase tracking-wider font-bold text-[10px] bg-slate-100 text-slate-700 rounded-md border border-slate-200">
+                  <span className="px-2.5 py-1 uppercase tracking-wider font-bold text-xs bg-slate-100 text-slate-700 rounded-md border border-slate-200">
                     {data.task.status}
                   </span>
 
@@ -280,16 +280,16 @@ export function TaskDetailDrawer({
                     <DropdownMenuTrigger
                       disabled={assigning}
                       render={
-                        <button data-shortcut="assignee" className="flex items-center gap-1.5 text-sm font-medium ml-2 rounded-md px-2 py-1 border border-slate-200 hover:bg-slate-100 transition-colors disabled:opacity-60" />
+                        <button data-shortcut="assignee" className="flex items-center gap-1.5 text-sm font-medium rounded-md px-3 min-h-11 md:min-h-9 border border-slate-200 hover:bg-slate-100 transition-colors disabled:opacity-60" />
                       }
                     >
                       {assigning ? (
                         <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
                       ) : data.owner ? (
                         <>
-                          <Avatar className="w-5 h-5">
+                          <Avatar className="w-7 h-7">
                             <AvatarImage src={data.owner.avatar_url || undefined} />
-                            <AvatarFallback className="text-[8px] bg-slate-100 text-slate-600">
+                            <AvatarFallback className="text-xs bg-slate-100 text-slate-600">
                               {initialsOf(data.owner.full_name)}
                             </AvatarFallback>
                           </Avatar>
@@ -318,9 +318,9 @@ export function TaskDetailDrawer({
                             onClick={() => handleAssign(m.id)}
                             className="rounded-lg cursor-pointer gap-2"
                           >
-                            <Avatar className="w-5 h-5">
+                            <Avatar className="w-7 h-7">
                               <AvatarImage src={m.avatar_url || undefined} />
-                              <AvatarFallback className="text-[8px] bg-slate-100 text-slate-600">
+                              <AvatarFallback className="text-xs bg-slate-100 text-slate-600">
                                 {initialsOf(m.full_name)}
                               </AvatarFallback>
                             </Avatar>
@@ -356,7 +356,7 @@ export function TaskDetailDrawer({
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground mb-4">
+            <p className="hidden text-xs text-muted-foreground mb-4 [@media(hover:hover)]:md:block">
               Shortcuts: <kbd>S</kbd> status · <kbd>A</kbd> assignee · <kbd>P</kbd> priority · <kbd>D</kbd> due
             </p>
 
@@ -430,7 +430,7 @@ export function TaskDetailDrawer({
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsEditingDesc(true)}
-                    className="h-8 text-xs font-semibold"
+                    className="text-xs font-semibold"
                   >
                     Edit
                   </Button>
@@ -484,7 +484,7 @@ export function TaskDetailDrawer({
                 >
                   <ListTodo className="w-4 h-4 mr-2" />
                   Checklist
-                  <span className="ml-2 bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded-full">
+                  <span className="ml-2 bg-slate-100 text-slate-600 text-xs px-1.5 py-0.5 rounded-full">
                     {data.checklists.length}
                   </span>
                 </TabsTrigger>
@@ -494,7 +494,7 @@ export function TaskDetailDrawer({
                 >
                   <Timer className="w-4 h-4 mr-2" />
                   Focus Sessions
-                  <span className="ml-2 bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded-full">
+                  <span className="ml-2 bg-slate-100 text-slate-600 text-xs px-1.5 py-0.5 rounded-full">
                     {data.focusSessions.length}
                   </span>
                 </TabsTrigger>
@@ -578,13 +578,13 @@ export function TaskDetailDrawer({
                           htmlFor={`chk-${item.id}`}
                           className={`flex-1 text-sm font-medium cursor-pointer transition-colors ${item.is_completed ? "line-through text-slate-400" : "text-slate-700"} ${item._isPending ? "opacity-70" : ""}`}
                         >
-                          {item.title} {item._isPending && <span className="text-[10px] bg-slate-100 text-slate-500 px-1 ml-1 rounded">Pending sync</span>}
+                          {item.title} {item._isPending && <span className="text-xs bg-slate-100 text-slate-500 px-1 ml-1 rounded">Pending sync</span>}
                         </label>
                         <Button
                           variant="ghost"
                           size="icon"
                           disabled={item._isPending}
-                          className="w-8 h-8 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-red-600 hover:bg-red-50 -mr-1"
+                          className="w-8 text-slate-400 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-red-600 hover:bg-red-50 -mr-1"
                           onClick={async () => {
                             if (!navigator.onLine) {
                               const { addToSyncQueue } = await import('@/lib/offline/sync-queue');
@@ -669,7 +669,7 @@ export function TaskDetailDrawer({
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                              className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider ${
                                 session.status === "completed"
                                   ? "bg-emerald-100 text-emerald-700"
                                   : session.status === "abandoned"

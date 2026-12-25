@@ -16,7 +16,7 @@ export function SyncBanner() {
       accessibilityRole="button"
       onPress={() => router.push('/sync')}
       style={[styles.bar, { backgroundColor: alert ? c.dangerSoft : c.chip }]}>
-      <Text style={{ color: alert ? c.danger : c.textMuted, fontSize: 13, fontWeight: '600' }}>{message.text}</Text>
+      <Text style={{ color: alert ? c.danger : c.textMuted, fontSize: 14, fontWeight: '600' }}>{message.text}</Text>
     </Pressable>
   );
 }

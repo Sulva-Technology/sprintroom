@@ -53,7 +53,7 @@ export function TaskEditFields({
     }
   }
 
-  const fieldClass = 'mt-1 block h-9 w-full rounded-lg border border-border bg-white px-2 text-sm'
+  const fieldClass = 'mt-1 block h-10 w-full capitalize rounded-lg border border-border bg-white px-2 text-sm'
 
   return (
     <div className="mb-6 space-y-3">

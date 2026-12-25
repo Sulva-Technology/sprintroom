@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveWorkspaceId } from '@/app/actions/workspaces'
 import { pickActiveWorkspaceId } from '@/lib/workspace/active-workspace'
 import { redirect } from 'next/navigation'
+import { LocalTime } from '@/components/ui/local-time'
 import { TeamHealthCard } from '@/components/team/team-health-card'
 import { MemberPulseTable } from '@/components/team/member-pulse-table'
 import { BlockerBoard } from '@/components/team/blocker-board'
@@ -295,8 +296,8 @@ export default async function TeamPulsePage() {
                         <p className="mt-1 text-sm text-foreground/80 bg-slate-50 p-2.5 rounded-lg border border-border/50 inline-block text-left">
                           {log.action}
                         </p>
-                        <p className="text-[10px] uppercase text-muted-foreground mt-1 font-semibold">
-                          {log.created_at ? new Date(log.created_at).toLocaleString() : ''}
+                        <p className="text-xs uppercase text-muted-foreground mt-1 font-semibold">
+                          {log.created_at ? <LocalTime value={log.created_at} /> : null}
                         </p>
                      </div>
                   </div>

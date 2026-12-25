@@ -1,8 +1,8 @@
 'use client'
 
-import { format } from 'date-fns'
 import { CalendarClock, X, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LocalTime } from '@/components/ui/local-time'
 import { cancelFocusSchedule } from '@/app/actions/scheduling'
 import { useState } from 'react'
 
@@ -35,7 +35,7 @@ export function UpcomingSchedulesList({ schedules }: { schedules: any[] }) {
                 {schedule.duration_minutes} minutes
               </div>
               <div className="text-xs font-semibold text-amber-600 bg-amber-100/50 inline-block px-2 py-0.5 rounded border border-amber-100">
-                {format(new Date(schedule.start_time), 'MMM d, h:mm a')}
+                <LocalTime value={schedule.start_time} />
               </div>
             </div>
             <Button 
@@ -43,7 +43,7 @@ export function UpcomingSchedulesList({ schedules }: { schedules: any[] }) {
               size="icon" 
               onClick={() => handleCancel(schedule.id)}
               disabled={isUpdating}
-              className="text-slate-400 hover:text-red-500 hover:bg-red-50 h-8 w-8 -mr-2 -mt-2"
+              className="text-slate-400 hover:text-red-500 hover:bg-red-50 -mr-2 -mt-2"
               title="Cancel session"
             >
               <X className="w-4 h-4" />

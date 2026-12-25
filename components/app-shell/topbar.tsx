@@ -58,7 +58,7 @@ export function Topbar({
         
         <Button size="sm" render={<Link href="/dashboard/projects?new=true" />} className="rounded-full h-9 px-4 shadow-sm bg-primary text-primary-foreground focus-visible:ring-offset-2">
             <Plus className="w-4 h-4 md:mr-1.5" />
-            <span className="hidden md:inline">New Project</span>
+            <span className="sr-only md:not-sr-only">New Project</span>
         </Button>
       </div>
     </header>

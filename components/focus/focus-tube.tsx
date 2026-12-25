@@ -180,7 +180,7 @@ export function FocusTube({ initialSession }: FocusTubeProps) {
 
   return (
     <>
-      <div className="fixed z-50 bottom-4 right-4 sm:bottom-6 sm:right-6 pointer-events-none flex flex-col items-end w-full max-w-[calc(100vw-32px)] sm:max-w-md">
+      <div className="fixed z-50 bottom-20 right-4 md:bottom-6 md:right-6 pointer-events-none flex flex-col items-end w-full max-w-[calc(100vw-32px)] sm:max-w-md">
         {isPoppedOut ? (
           <div className="pointer-events-auto flex items-center gap-2 px-4 py-2 rounded-full shadow-lg backdrop-blur-md border bg-indigo-50/90 border-indigo-200/60 text-indigo-700">
             <span className="relative flex h-2 w-2 shrink-0">

@@ -94,7 +94,7 @@ export function FocusTubeExpanded({
               variant="ghost"
               size="icon"
               onClick={onTogglePause}
-              className={cn("rounded-full w-7 h-7 p-0 hover:bg-slate-100/50", isPaused ? 'text-amber-600' : 'text-slate-500')}
+              className={cn("rounded-full p-0 hover:bg-slate-100/50", isPaused ? 'text-amber-600' : 'text-slate-500')}
               aria-label={isPaused ? "Resume" : "Pause"}
               title={isPaused ? "Resume" : "Pause"}
             >
@@ -108,7 +108,7 @@ export function FocusTubeExpanded({
               size="icon"
               onClick={toggleTick}
               disabled={!soundEnabled}
-              className={cn("rounded-full w-7 h-7 p-0 hover:bg-slate-100/50", tickEnabled && soundEnabled ? 'text-emerald-600' : 'text-slate-400')}
+              className={cn("rounded-full p-0 hover:bg-slate-100/50", tickEnabled && soundEnabled ? 'text-emerald-600' : 'text-slate-400')}
               aria-label={tickEnabled ? "Turn ticking off" : "Turn ticking on"}
               title={tickEnabled ? "Ticking on" : "Ticking off"}
             >
@@ -120,7 +120,7 @@ export function FocusTubeExpanded({
               variant="ghost"
               size="icon"
               onClick={toggleNotifications}
-              className={cn("rounded-full w-7 h-7 p-0 hover:bg-slate-100/50", notificationsEnabled ? 'text-blue-600' : 'text-slate-400')}
+              className={cn("rounded-full p-0 hover:bg-slate-100/50", notificationsEnabled ? 'text-blue-600' : 'text-slate-400')}
               aria-label={notificationsEnabled ? "Disable notifications" : "Enable notifications"}
               title={notificationsEnabled ? "Disable notifications" : "Enable notifications"}
             >
@@ -131,15 +131,15 @@ export function FocusTubeExpanded({
 
         <div className="flex items-center">
           {isPopoutSupported && !isPoppedOut && (
-            <Button variant="ghost" size="icon" onClick={onPopout} className="w-7 h-7 p-0 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-100" aria-label="Pop out" title="Pop out">
+            <Button variant="ghost" size="icon" onClick={onPopout} className="hidden md:inline-flex p-0 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-100" aria-label="Pop out" title="Pop out">
               <ExternalLink className="w-3.5 h-3.5" />
             </Button>
           )}
-          <Button variant="ghost" size="icon" className="w-7 h-7 p-0 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-100" aria-label="Full screen" title="Full screen" render={<Link href={`/focus/${sessionId}`} />}>
+          <Button variant="ghost" size="icon" className="p-0 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-100" aria-label="Full screen" title="Full screen" render={<Link href={`/focus/${sessionId}`} />}>
             <Maximize className="w-3.5 h-3.5" />
           </Button>
 
-          <Button variant="ghost" size="sm" onClick={onCollapse} className="w-7 h-7 p-0 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-100">
+          <Button variant="ghost" size="icon" aria-label="Minimize" onClick={onCollapse} className="p-0 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-100">
             <Minimize2 className="w-3.5 h-3.5" />
           </Button>
         </div>
@@ -148,7 +148,7 @@ export function FocusTubeExpanded({
       {/* Content */}
       <div className="p-4 flex flex-col items-center relative">
         <div className="text-center mb-3 w-full">
-          {projectName && <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-0.5 truncate">{projectName}</div>}
+          {projectName && <div className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-0.5 truncate">{projectName}</div>}
           <h3 className="text-sm font-semibold text-slate-900 truncate">{taskTitle}</h3>
         </div>
 
@@ -180,7 +180,7 @@ export function FocusTubeExpanded({
              {isComplete ? '00:00' : formattedTime}
            </div>
            {isPaused && !isComplete && (
-             <div className="absolute bottom-5 text-[9px] font-bold uppercase tracking-widest text-amber-500">Paused</div>
+             <div className="absolute bottom-5 text-xs font-bold uppercase tracking-widest text-amber-500">Paused</div>
            )}
         </div>
 
@@ -189,7 +189,7 @@ export function FocusTubeExpanded({
           <div className="w-full space-y-2 animate-in fade-in slide-in-from-bottom-2">
             <Quote moment="win" className="pb-1 text-center text-xs" />
             {onKeepGoing && (
-              <Button onClick={onKeepGoing} className="w-full rounded-xl shadow-sm font-bold h-9 text-sm">
+              <Button onClick={onKeepGoing} className="w-full rounded-xl shadow-sm font-bold text-sm">
                 Keep going to {KEEP_GOING_MINUTES} minutes
               </Button>
             )}
@@ -199,19 +199,19 @@ export function FocusTubeExpanded({
               onChange={(e) => setNote(e.target.value)}
               className="resize-none h-16 text-sm bg-slate-50"
             />
-            <Button onClick={() => onComplete(note)} className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm font-bold h-9 text-sm">
+            <Button onClick={() => onComplete(note)} className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm font-bold text-sm">
               <CheckCircle2 className="w-4 h-4 mr-1.5" /> Log Session
             </Button>
           </div>
         ) : (
           <div className="flex w-full items-center justify-between gap-2">
-            <Button variant="outline" size="sm" onClick={onAddDistraction} className="rounded-xl flex-1 border-slate-200 text-slate-600 hover:text-amber-600 hover:bg-amber-50 group h-9 text-xs">
+            <Button variant="outline" size="sm" onClick={onAddDistraction} className="rounded-xl flex-1 border-slate-200 text-slate-600 hover:text-amber-600 hover:bg-amber-50 group text-xs">
               <ShieldAlert className="w-3.5 h-3.5 mr-1 group-hover:text-amber-500" />
               {distractionCount > 0 ? `${distractionCount} Distractions` : '+ Distraction'}
             </Button>
 
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="rounded-xl px-2.5 border-slate-200 text-slate-400 hover:text-slate-900 h-9" />}>
+              <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="rounded-xl px-2.5 border-slate-200 text-slate-400 hover:text-slate-900" />}>
                 <AlertTriangle className="w-3.5 h-3.5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-36 rounded-lg text-sm">

@@ -143,6 +143,17 @@ describe('CalendarView', () => {
     expect(onOpen).toHaveBeenCalledWith('t2')
   })
 
+  it('phone calendar: tapping a day lists its tasks with their full names', () => {
+    const onOpen = vi.fn()
+    render(<CalendarView {...props({ onReschedule, onOpen })} />)
+    expect(screen.getByText('Nothing due this day.')).toBeInTheDocument() // opens on today, Dec 10
+    fireEvent.click(screen.getByRole('button', { name: 'Dec 8, 1 task' }))
+    fireEvent.click(screen.getByText('Fix login', { selector: 'li button span' }))
+    expect(onOpen).toHaveBeenCalledWith('t2')
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(screen.getByText('Nothing due this day.')).toBeInTheDocument()
+  })
+
   it('collapses a crowded day to three chips with a "+N more" expander', () => {
     const crowded = Array.from({ length: 5 }, (_, i) => ({ id: `c${i}`, title: `Crowd ${i}`, status: 'backlog', priority: 'low', deadline: '2026-12-15T12:00:00.000Z', owner_id: null, owner: null, label_ids: [] }))
     render(<CalendarView {...props({ onReschedule, tasks: crowded })} />)

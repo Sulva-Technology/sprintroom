@@ -24,7 +24,7 @@ export function RecentActivity({ activities }: { activities: any[] }) {
                 &quot;{act.notes}&quot;
               </div>
             )}
-            <span className="text-[10px] text-muted-foreground block mt-1">2 hours ago</span>
+            <span className="text-xs text-muted-foreground block mt-1">2 hours ago</span>
           </div>
         ))}
       </div>

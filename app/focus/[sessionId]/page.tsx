@@ -92,7 +92,7 @@ export default async function FocusSessionPage({
       <header className="flex items-center justify-between px-4 py-4 md:px-8">
         <Link
           href={backHref}
-          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          className="flex items-center min-h-11 gap-1.5 rounded-full px-3 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />
           Back

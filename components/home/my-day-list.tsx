@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatDueKey } from '@/lib/tasks/views'
 import type { MyDayTask } from '@/lib/tasks/my-day'
 
 const PRIORITY_STYLE: Record<string, string> = {
@@ -41,15 +42,15 @@ export function MyDayList({
                 className="flex items-center gap-3 rounded-xl border border-border/60 bg-white px-4 py-3 hover:bg-slate-50"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{t.title}</span>
+                  <span className="block font-medium md:truncate">{t.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {t.project_name ?? 'Project'} · {t.status}
-                    {t.deadline ? ` · due ${t.deadline.slice(0, 10)}` : ''}
+                    {t.deadline ? ` · due ${formatDueKey(t.deadline.slice(0, 10))}` : ''}
                   </span>
                 </span>
                 {t.priority && (
                   <span
-                    className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${PRIORITY_STYLE[t.priority] ?? PRIORITY_STYLE.medium}`}
+                    className={`rounded border px-2 py-0.5 text-xs font-semibold capitalize ${PRIORITY_STYLE[t.priority] ?? PRIORITY_STYLE.medium}`}
                   >
                     {t.priority}
                   </span>

@@ -130,14 +130,14 @@ export default async function InvitesPage({
                   <div className="flex gap-2 sm:justify-end">
                     <form action={declineWorkspaceInvite}>
                       <input type="hidden" name="inviteId" value={invite.invite_id} />
-                      <Button type="submit" variant="outline" className="h-9 rounded-xl">
+                      <Button type="submit" variant="outline" className="rounded-xl">
                         <X className="h-4 w-4" />
                         Decline
                       </Button>
                     </form>
                     <form action={acceptWorkspaceInvite}>
                       <input type="hidden" name="inviteId" value={invite.invite_id} />
-                      <Button type="submit" className="h-9 rounded-xl">
+                      <Button type="submit" className="rounded-xl">
                         <Check className="h-4 w-4" />
                         Accept
                       </Button>

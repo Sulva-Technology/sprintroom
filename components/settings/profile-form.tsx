@@ -118,7 +118,7 @@ export function ProfileForm({ profile }: { profile: any }) {
         <div className="space-y-2">
           <Label>Email</Label>
           <Input disabled defaultValue={profile?.email} className="input-base bg-muted/50" />
-          <p className="text-[11px] text-muted-foreground">Email cannot be changed.</p>
+          <p className="text-xs text-muted-foreground">Email cannot be changed.</p>
         </div>
         <Button type="submit" disabled={loading} className="rounded-xl px-8 shadow-sm">
           {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}

@@ -38,7 +38,7 @@ export function ActivityTimeline({ activities, className }: ActivityTimelineProp
           <div className="w-[calc(100%-3rem)] md:w-[calc(50%-2rem)] md:w-full ml-12 md:ml-0 bg-white border border-border shadow-sm rounded-2xl p-4 transition-all hover:shadow-md">
             <div className="flex items-center justify-between mb-1">
               <span className="font-semibold text-sm text-foreground">{activity.user.name}</span>
-              <time className="text-[10px] font-medium text-muted-foreground tracking-wider uppercase">
+              <time className="text-xs font-medium text-muted-foreground tracking-wider uppercase">
                 {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true })}
               </time>
             </div>

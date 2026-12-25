@@ -19,8 +19,8 @@ export function MemberAvatarStack({ members, limit = 3, className, size = 'md' }
   const remainingCount = Math.max(0, members.length - limit)
 
   const sizeClasses = {
-    sm: "w-6 h-6 text-[10px]",
-    md: "w-8 h-8 text-[11px]",
+    sm: "w-7 h-7 text-xs",
+    md: "w-8 h-8 text-xs",
     lg: "w-10 h-10 text-xs"
   }
 

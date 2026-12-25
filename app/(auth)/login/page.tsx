@@ -81,7 +81,7 @@ export default function LoginPage() {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="password" className="font-semibold text-foreground/80">Password</Label>
-            <Link href="/forgot-password" className="text-[13px] font-semibold text-primary hover:text-primary/80 transition-colors">
+            <Link href="/forgot-password" className="tap text-sm font-semibold text-primary hover:text-primary/80 transition-colors">
               Forgot password?
             </Link>
           </div>
@@ -95,10 +95,11 @@ export default function LoginPage() {
             />
             <button
               type="button"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground"
               onClick={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
           {errors.password && <p className="text-[13px] text-destructive font-medium mt-1">{errors.password}</p>}

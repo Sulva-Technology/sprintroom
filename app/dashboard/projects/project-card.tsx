@@ -48,7 +48,7 @@ export function ProjectCard({ project }: { project: any }) {
           )}
           <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{project.description || 'No description provided.'}</p>
         </div>
-        <div className={cn("shrink-0 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border", h.class)}>
+        <div className={cn("shrink-0 text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-md border", h.class)}>
           {h.label}
         </div>
       </div>
@@ -93,7 +93,7 @@ export function ProjectCard({ project }: { project: any }) {
           <div className="flex -space-x-2">
             {members.map((m: any, i: number) => (
               <Avatar key={i} className="w-7 h-7 border-2 border-white">
-                <AvatarFallback className="text-[10px] bg-slate-100 text-slate-600 font-bold">{m.init}</AvatarFallback>
+                <AvatarFallback className="text-xs bg-slate-100 text-slate-600 font-bold">{m.init}</AvatarFallback>
               </Avatar>
             ))}
           </div>

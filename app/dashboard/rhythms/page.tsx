@@ -60,42 +60,42 @@ export default async function RhythmsPage() {
       </div>
 
       {rhythms.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-border/50 bg-white p-5 shadow-sm">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              Weekly Completion
+        <div className="grid grid-cols-3 gap-2 md:gap-4">
+          <div className="rounded-2xl border border-border/50 bg-white p-3 shadow-sm md:p-5">
+            <div className="mb-1 flex items-center gap-2 text-sm md:mb-3 font-semibold text-muted-foreground">
+              <CheckCircle2 className="hidden h-4 w-4 md:block text-emerald-600" />
+              This week
             </div>
-            <div className="text-3xl font-bold tracking-tight text-foreground">
+            <div className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
               {summary.completionRate}%
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 hidden text-sm md:block text-muted-foreground">
               {summary.totalCompleted} of {summary.totalScheduled} scheduled checks done
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border/50 bg-white p-5 shadow-sm">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Sun className="h-4 w-4 text-amber-600" />
+          <div className="rounded-2xl border border-border/50 bg-white p-3 shadow-sm md:p-5">
+            <div className="mb-1 flex items-center gap-2 text-sm md:mb-3 font-semibold text-muted-foreground">
+              <Sun className="hidden h-4 w-4 md:block text-amber-600" />
               Today
             </div>
-            <div className="text-3xl font-bold tracking-tight text-foreground">
+            <div className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
               {summary.completedToday}/{summary.dueToday}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 hidden text-sm md:block text-muted-foreground">
               {summary.todayCompletionRate}% of today&apos;s rhythm finished
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border/50 bg-white p-5 shadow-sm">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <ListChecks className="h-4 w-4 text-primary" />
-              Remaining This Week
+          <div className="rounded-2xl border border-border/50 bg-white p-3 shadow-sm md:p-5">
+            <div className="mb-1 flex items-center gap-2 text-sm md:mb-3 font-semibold text-muted-foreground">
+              <ListChecks className="hidden h-4 w-4 md:block text-primary" />
+              Left
             </div>
-            <div className="text-3xl font-bold tracking-tight text-foreground">
+            <div className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
               {Math.max(0, summary.totalScheduled - summary.totalCompleted)}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 hidden text-sm md:block text-muted-foreground">
               Scheduled rhythm checks still open this week
             </p>
           </div>

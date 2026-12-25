@@ -52,7 +52,7 @@ export function DependenciesSection({
           <Link2 className="h-4 w-4 text-slate-400" /> Dependencies
         </h3>
         {waitingOn > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">
             <Lock className="h-3 w-3" /> Waiting on {waitingOn}
           </span>
         )}
@@ -67,7 +67,7 @@ export function DependenciesSection({
             <li key={edgeId} className="flex items-center gap-3 px-3 py-2 text-sm">
               <span className={cn('h-2 w-2 shrink-0 rounded-full', task.status === 'done' ? 'bg-emerald-500' : 'bg-amber-500')} title={task.status} />
               <span className={cn('flex-1 truncate', task.status === 'done' && 'text-slate-400 line-through')}>{task.title}</span>
-              <button type="button" disabled={busy} onClick={() => remove(edgeId)} aria-label={`Remove prerequisite "${task.title}"`} className="text-slate-300 hover:text-red-500 disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={() => remove(edgeId)} aria-label={`Remove prerequisite "${task.title}"`} className="tap p-1 text-slate-400 hover:text-red-500 disabled:opacity-50">
                 <X className="h-4 w-4" />
               </button>
             </li>

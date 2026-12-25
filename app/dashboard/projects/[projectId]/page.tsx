@@ -154,10 +154,10 @@ export default async function ProjectBoardPage({
   return (
     <div className="h-full flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-500 w-full overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6 shrink-0 pr-4">
+      <div className="flex flex-col 2xl:flex-row 2xl:items-start justify-between gap-4 mb-6 shrink-0">
         <div>
           <div className="flex items-center gap-3 mb-1">
-             <Link href="/dashboard/projects" className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">
+             <Link href="/dashboard/projects" className="tap text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">
                Projects
              </Link>
              <span className="text-muted-foreground">/</span>
@@ -168,11 +168,11 @@ export default async function ProjectBoardPage({
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row justify-end items-start md:items-center gap-6 md:gap-8 w-full md:w-auto">
+        <div className="flex shrink-0 flex-col sm:flex-row justify-between items-start sm:items-center gap-4 md:gap-8 w-full 2xl:w-auto">
            {/* Mini Stats */}
-           <div className="flex gap-6">
+           <div className="flex gap-6 whitespace-nowrap">
               <div className="flex items-center gap-2">
-                 <Progress value={progress} className="w-16 h-2" />
+                 <Progress value={progress} className="w-16 h-2 [&_[data-slot=progress-track]]:h-2" />
                  <span className="text-sm font-bold text-foreground">{progress}%</span>
               </div>
               <div className="flex items-center gap-1.5 text-sm">
@@ -188,7 +188,7 @@ export default async function ProjectBoardPage({
            </div>
 
            {/* Actions */}
-           <div className="flex items-center gap-3">
+           <div className="flex flex-wrap items-center gap-2">
              {canEdit && <RecurringTaskDialog projectId={project.id} />}
              {canManageProject && (
                <ProjectSettingsDialog
@@ -196,7 +196,7 @@ export default async function ProjectBoardPage({
                  canDelete={canDeleteProject(role)}
                />
              )}
-             <Button variant="outline" size="sm" render={<Link href="/dashboard/team" />} className="rounded-full shadow-sm bg-white hover:bg-slate-50 border-border h-9">
+             <Button variant="outline" size="sm" render={<Link href="/dashboard/team" />} className="hidden rounded-full shadow-sm bg-white hover:bg-slate-50 border-border sm:inline-flex h-9">
                  <Activity className="w-4 h-4 mr-2" />
                  View Pulse
              </Button>

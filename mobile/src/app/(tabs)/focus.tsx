@@ -355,5 +355,5 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', gap: space.md, marginTop: space.lg },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.lg },
   option: { borderWidth: 1.5, borderRadius: radius.md, padding: space.md, marginBottom: space.sm, gap: 2 },
-  hint: { textAlign: 'center', marginTop: space.lg, fontSize: 13 },
+  hint: { textAlign: 'center', marginTop: space.lg, fontSize: 14 },
 });

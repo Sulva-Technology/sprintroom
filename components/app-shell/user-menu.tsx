@@ -21,7 +21,7 @@ export function UserMenu({ user, profile }: { user: any, profile: any }) {
         </Avatar>
         <div className="flex-1 min-w-0 flex flex-col justify-center">
           <span className="text-sm font-semibold truncate leading-tight">{name}</span>
-          <span className="text-[11px] text-muted-foreground truncate leading-tight">{user?.email}</span>
+          <span className="text-xs text-muted-foreground truncate leading-tight">{user?.email}</span>
         </div>
         <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors mr-1" />
       </DropdownMenuTrigger>

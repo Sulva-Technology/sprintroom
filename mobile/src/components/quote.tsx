@@ -15,6 +15,6 @@ export function Quote({ moment, style }: { moment: QuoteMoment; style?: StylePro
 }
 
 const styles = StyleSheet.create({
-  quote: { fontSize: 13, lineHeight: 19, marginBottom: space.md },
+  quote: { fontSize: 14, lineHeight: 20, marginBottom: space.md },
   words: { fontStyle: 'italic' },
 });

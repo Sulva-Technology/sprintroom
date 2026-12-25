@@ -92,7 +92,7 @@ export default async function CyclePage() {
                       >
                         <span className="flex-1 truncate">{t.title}</span>
                         {t.carry_over_count > 0 && (
-                          <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">
+                          <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-bold uppercase text-amber-700">
                             carried ×{t.carry_over_count}
                           </span>
                         )}

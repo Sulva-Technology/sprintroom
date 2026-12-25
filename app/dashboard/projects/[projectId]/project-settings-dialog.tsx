@@ -51,7 +51,7 @@ export function ProjectSettingsDialog({
 
   return (
     <>
-      <Button variant="outline" size="sm" className="rounded-full h-9 bg-white" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" className="rounded-full bg-white" onClick={() => setOpen(true)}>
         <Settings2 className="mr-1.5 h-4 w-4" />
         Edit project
       </Button>

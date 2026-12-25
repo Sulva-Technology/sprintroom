@@ -4,6 +4,7 @@ import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { LocalTime } from '@/components/ui/local-time'
 import { markAllNotificationsRead, markNotificationRead } from '@/app/actions/notifications'
 
 export type InboxItem = { id: string; text: string; href: string; unread: boolean; createdAt: string }
@@ -54,7 +55,7 @@ export function InboxList({ items }: { items: InboxItem[] }) {
               <span className={item.unread ? 'mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary' : 'mt-1.5 h-2 w-2 shrink-0'} />
               <span className="flex-1">
                 <span className={item.unread ? 'block text-sm font-semibold' : 'block text-sm'}>{item.text}</span>
-                <span className="block text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</span>
+                <span className="block text-xs text-muted-foreground"><LocalTime value={item.createdAt} /></span>
               </span>
             </button>
           </li>

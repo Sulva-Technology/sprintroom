@@ -145,15 +145,14 @@ export function Chip({
   const c = useColors();
   const fg = selected ? c.primaryText : color ?? c.text;
   const bg = selected ? c.primary : background ?? c.chip;
-  const content = <Text style={[styles.chipText, { color: fg }]}>{label}</Text>;
+  const content = <Text style={[styles.chipText, onPress ? { fontSize: 15 } : null, { color: fg }]}>{label}</Text>;
   if (!onPress) return <View style={[styles.chip, { backgroundColor: bg }]}>{content}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [styles.chip, { backgroundColor: bg, opacity: pressed ? 0.75 : 1 }]}>
+      style={({ pressed }) => [styles.chip, styles.chipTap, { backgroundColor: bg, opacity: pressed ? 0.75 : 1 }]}>
       {content}
     </Pressable>
   );
@@ -208,11 +207,11 @@ export function Row({
     <>
       <View style={styles.flex}>
         <Text style={[styles.rowTitle, { color: c.text }]}>{title}</Text>
-        {detail ? <Text style={{ color: c.textMuted, fontSize: 13 }}>{detail}</Text> : null}
+        {detail ? <Text style={{ color: c.textMuted, fontSize: 14 }}>{detail}</Text> : null}
       </View>
       {badge ? (
         <View style={[styles.rowBadge, { backgroundColor: c.primary }]}>
-          <Text style={{ color: c.primaryText, fontSize: 12, fontWeight: '700' }}>{badge}</Text>
+          <Text style={{ color: c.primaryText, fontSize: 13, fontWeight: '700' }}>{badge}</Text>
         </View>
       ) : null}
       {right ?? (onPress ? <Text style={{ color: c.textMuted, fontSize: 20 }}>›</Text> : null)}
@@ -298,15 +297,17 @@ export const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
   subtitle: { fontSize: 15, marginTop: 2 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm },
-  section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
+  section: { fontSize: 14, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg },
-  body: { fontSize: 15, lineHeight: 21 },
+  body: { fontSize: 16, lineHeight: 22 },
   button: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600' },
   chip: { paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, minHeight: 32, justifyContent: 'center' },
-  chipText: { fontSize: 13, fontWeight: '600' },
+  /** Big enough for a thumb. */
+  chipTap: { paddingHorizontal: space.lg, minHeight: 44 },
+  chipText: { fontSize: 14, fontWeight: '600' },
   chipRow: { gap: space.sm, paddingVertical: space.xs },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: space.xs },
+  label: { fontSize: 14, fontWeight: '600', marginBottom: space.xs },
   input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.md, fontSize: 16 },
   row: {
     flexDirection: 'row',

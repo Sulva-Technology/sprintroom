@@ -166,6 +166,14 @@ export function currentCycle<T extends { starts_on: string; ends_on: string; com
   return cycles.find((c) => !c.completed_at && c.starts_on <= todayKey && todayKey <= c.ends_on);
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-22" as "Dec 22", with the year only when it isn't this one. */
+export function shortDate(dateKey: string, todayKey: string): string {
+  const [year, month, day] = dateKey.slice(0, 10).split('-');
+  return `${MONTHS[Number(month) - 1]} ${Number(day)}${year === todayKey.slice(0, 4) ? '' : `, ${year}`}`;
+}
+
 /** Human label for a stored deadline, relative to today. */
 export function describeDeadline(deadline: string | null, todayKey: string): string | null {
   if (!deadline) return null;
@@ -177,5 +185,5 @@ export function describeDeadline(deadline: string | null, todayKey: string): str
   if (diff === -1) return 'Due yesterday';
   if (diff < 0) return `${-diff} days overdue`;
   if (diff < 7) return `Due in ${diff} days`;
-  return `Due ${due}`;
+  return `Due ${shortDate(due, todayKey)}`;
 }

@@ -26,7 +26,7 @@ function Stat({ label, value, tone, c }: { label: string; value: number; tone?: 
 function Avatar({ name, c }: { name: string; c: Palette }) {
   return (
     <View style={[styles.avatar, { backgroundColor: c.primarySoft }]}>
-      <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 }}>{initials(name)}</Text>
+      <Text style={{ color: c.primary, fontWeight: '700', fontSize: 14 }}>{initials(name)}</Text>
     </View>
   );
 }
@@ -64,7 +64,7 @@ function Team() {
 
           <SectionHeader>Showing up</SectionHeader>
           <Card style={{ gap: space.md }}>
-            <Text style={{ color: c.textMuted, fontSize: 13 }}>
+            <Text style={{ color: c.textMuted, fontSize: 14 }}>
               {week.filter((p) => p.count > 0).length} of {week.length} {week.length === 1 ? 'person' : 'people'} finished a focus session in the last 7 days. Even two minutes counts.
             </Text>
             {week.map((p) => (
@@ -118,7 +118,7 @@ function Team() {
                   {t.title}
                 </Text>
                 {t.blocked_reason ? <Text style={{ color: c.danger }}>{t.blocked_reason}</Text> : null}
-                <Text style={{ color: c.textMuted, fontSize: 13 }}>{t.owner_id ? names.get(t.owner_id) ?? 'Teammate' : 'Unassigned'}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 14 }}>{t.owner_id ? names.get(t.owner_id) ?? 'Teammate' : 'Unassigned'}</Text>
               </Pressable>
             ))
           )}
@@ -157,7 +157,7 @@ function Team() {
                     <Text style={{ fontWeight: '600' }}>{a.user_id ? names.get(a.user_id) ?? 'Someone' : 'Someone'}</Text>{' '}
                     {describeActivity(a.type)} {a.task_title ? <Text style={{ fontWeight: '600' }}>{a.task_title}</Text> : null}
                   </Text>
-                  <Text style={{ color: c.textMuted, fontSize: 12 }}>{timeAgo(a.created_at, now)}</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 13 }}>{timeAgo(a.created_at, now)}</Text>
                 </View>
               </View>
             ))
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   statValue: { fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  statLabel: { fontSize: 13, marginTop: 2 },
+  statLabel: { fontSize: 14, marginTop: 2 },
   week: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   weekDay: { width: 16, height: 16, borderRadius: 5 },
   person: {

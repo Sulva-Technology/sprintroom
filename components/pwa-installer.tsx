@@ -77,10 +77,10 @@ export function PWAInstaller() {
             Add to your home screen for a faster, app-like experience with offline access.
           </p>
           <div className="flex gap-2">
-            <Button size="sm" onClick={handleInstallClick} className="rounded-full px-4 h-8 text-xs font-semibold shadow-md">
+            <Button size="sm" onClick={handleInstallClick} className="rounded-full px-4 text-xs font-semibold shadow-md">
               Install App
             </Button>
-            <Button size="sm" variant="ghost" onClick={handleDismiss} className="rounded-full px-4 h-8 text-xs font-medium">
+            <Button size="sm" variant="ghost" onClick={handleDismiss} className="rounded-full px-4 text-xs font-medium">
               Not now
             </Button>
           </div>

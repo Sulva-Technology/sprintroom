@@ -207,7 +207,7 @@ export default function MarketingPage() {
                    <div>
                      <div className="flex items-center gap-2 mb-1">
                        <span className="font-semibold text-sm">Alex Chen</span>
-                       <span className="text-[10px] text-muted-foreground">Just now</span>
+                       <span className="text-xs text-muted-foreground">Just now</span>
                      </div>
                      <p className="text-xs font-medium text-emerald-600 mb-2 flex items-center gap-1"><CheckCircle2 className="w-3 h-3"/> Completed focus session</p>
                      <div className="bg-muted/50 border rounded-lg p-3 text-sm text-foreground/80 font-medium">

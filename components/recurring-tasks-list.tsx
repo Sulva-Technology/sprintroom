@@ -36,11 +36,11 @@ export function RecurringTasksList({ rules }: { rules: any[] }) {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <h4 className="font-semibold text-sm">{rule.template_title}</h4>
-                <Badge variant={rule.is_active ? "default" : "secondary"} className="text-[10px] h-5">
+                <Badge variant={rule.is_active ? "default" : "secondary"} className="text-xs">
                   {rule.frequency}
                 </Badge>
                 {!rule.is_active && (
-                  <Badge variant="outline" className="text-[10px] h-5 text-muted-foreground">paused</Badge>
+                  <Badge variant="outline" className="text-xs text-muted-foreground">paused</Badge>
                 )}
               </div>
               <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-2">

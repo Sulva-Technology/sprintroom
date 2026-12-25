@@ -90,7 +90,7 @@ export function SubtasksSection({
                 <Checkbox checked={s.status === 'done'} onCheckedChange={() => toggle(s)} aria-label={`Mark "${s.title}" ${s.status === 'done' ? 'not done' : 'done'}`} />
               )}
               <span className={cn('flex-1 truncate text-sm', s.status === 'done' && 'text-slate-400 line-through')}>{s.title}</span>
-              <button type="button" onClick={() => remove(s)} aria-label={`Delete subtask "${s.title}"`} className="text-slate-300 hover:text-red-500">
+              <button type="button" onClick={() => remove(s)} aria-label={`Delete subtask "${s.title}"`} className="tap p-1 text-slate-400 hover:text-red-500">
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>
@@ -105,11 +105,11 @@ export function SubtasksSection({
         }}
         className="flex gap-2"
       >
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a subtask…" maxLength={200} aria-label="New subtask title" className="h-9 bg-white" />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a subtask…" maxLength={200} aria-label="New subtask title" className="bg-white" />
         <button
           type="submit"
           disabled={!title.trim() || busy === 'add'}
-          className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          className="inline-flex h-10 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
           {busy === 'add' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Add

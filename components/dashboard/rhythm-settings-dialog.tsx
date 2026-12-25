@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Plus, Repeat2, Loader2, Trash2, GripVertical, X, Settings2, Bell } from 'lucide-react'
+import { Plus, Repeat2, Loader2, Trash2, X, Settings2, Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -242,85 +242,89 @@ export function RhythmSettingsDialog({
           {/* Tasks */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="font-semibold text-foreground/80">Tasks</Label>
-              <p className="text-xs text-muted-foreground">Set the task and which day(s) it runs</p>
+              <Label className="font-semibold text-foreground/80">Habits</Label>
+              <p className="text-xs text-muted-foreground">What, and on which days</p>
             </div>
 
             <div className="space-y-2">
               {tasks.map((task, index) => (
-                <div key={task.id} className="flex items-center gap-2 bg-slate-50/80 rounded-xl border border-border/40 p-2.5">
-                  <GripVertical className="w-4 h-4 text-muted-foreground/40 shrink-0" />
+                <div key={task.id} className="flex flex-wrap items-center gap-x-2 gap-y-3 bg-slate-50/80 rounded-xl border border-border/40 p-3">
                   <Input
                     value={task.title}
                     onChange={e => updateTask(task.id, 'title', e.target.value)}
-                    placeholder={`Task ${index + 1} title...`}
-                    className="h-9 rounded-lg border-border/50 text-sm flex-1 bg-white"
+                    placeholder="Small enough for two minutes"
+                    aria-label={`Habit ${index + 1}`}
+                    className="rounded-lg border-border/50 min-w-0 flex-1 bg-white"
                   />
-                  <div className="flex flex-col gap-1.5 shrink-0">
+                  <div className="order-last w-full space-y-3">
                     {/* Day picker */}
-                    <div className="flex gap-0.5">
+                    <div className="grid grid-cols-7 gap-1">
                       {DAY_LABELS.map((day, dayIdx) => (
                         <button
                           key={dayIdx}
                           type="button"
+                          aria-label={day}
+                          aria-pressed={task.days.includes(dayIdx)}
                           onClick={() => updateTask(task.id, 'days', dayIdx)}
                           className={cn(
-                            'w-7 h-7 rounded-lg text-[10px] font-bold transition-all',
+                            'h-11 min-w-0 rounded-lg text-sm font-semibold transition-all md:h-9',
                             task.days.includes(dayIdx)
                               ? 'bg-primary text-white shadow-sm'
                               : 'bg-white border border-border/50 text-muted-foreground hover:border-primary/40 hover:text-primary'
                           )}
                         >
-                          {day[0]}
+                          {day.slice(0, 2)}
                         </button>
                       ))}
                     </div>
                     {/* Shortcuts */}
-                    <div className="flex justify-between px-1">
+                    <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => setAllDays(task.id, 'all')}
-                        className="text-[9px] font-bold text-primary/60 hover:text-primary"
+                        className="h-11 flex-1 rounded-lg border border-border/60 bg-white text-sm font-medium text-foreground hover:border-primary/40 md:h-9"
                       >
                         Everyday
                       </button>
                       <button
                         type="button"
                         onClick={() => setAllDays(task.id, 'weekdays')}
-                        className="text-[9px] font-bold text-muted-foreground hover:text-primary"
+                        className="h-11 flex-1 rounded-lg border border-border/60 bg-white text-sm font-medium text-foreground hover:border-primary/40 md:h-9"
                       >
                         Weekdays
                       </button>
                     </div>
                     {/* Reminder time */}
-                    <div className="flex items-center gap-1 px-0.5">
-                      <Bell className={cn('w-3 h-3 shrink-0', task.reminder_time ? 'text-primary' : 'text-muted-foreground/50')} />
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Bell className={cn('w-4 h-4 shrink-0', task.reminder_time ? 'text-primary' : 'text-muted-foreground/50')} />
+                      Remind me
                       <input
                         type="time"
                         value={task.reminder_time}
                         onChange={e => updateTask(task.id, 'reminder_time', e.target.value)}
                         aria-label="Reminder time"
-                        className="h-6 flex-1 min-w-0 rounded-md border border-border/50 bg-white text-[10px] px-1 text-slate-600 focus:outline-none focus:ring-1 focus:ring-primary/30"
+                        className="h-10 flex-1 min-w-0 rounded-lg border border-border/50 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30"
                       />
                       {task.reminder_time && (
                         <button
                           type="button"
                           onClick={() => updateTask(task.id, 'reminder_time', '')}
-                          className="text-muted-foreground/60 hover:text-red-500 shrink-0"
-                          title="Clear reminder"
+                          className="tap p-1 text-muted-foreground/60 hover:text-red-500 shrink-0"
+                          aria-label="Clear reminder"
                         >
-                          <X className="w-3 h-3" />
+                          <X className="w-4 h-4" />
                         </button>
                       )}
-                    </div>
+                    </label>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeTask(task.id)}
                     disabled={tasks.length === 1}
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-30 shrink-0 self-start mt-1"
+                    aria-label={`Remove habit ${index + 1}`}
+                    className="tap w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-30 shrink-0"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               ))}
@@ -331,10 +335,10 @@ export function RhythmSettingsDialog({
               variant="ghost"
               size="sm"
               onClick={addTask}
-              className="w-full rounded-xl border border-dashed border-border/60 h-9 text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 mt-1"
+              className="w-full rounded-xl border border-dashed border-border/60 text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 mt-1"
             >
               <Plus className="w-3.5 h-3.5 mr-2" />
-              Add another task
+              Add another habit
             </Button>
           </div>
         </div>

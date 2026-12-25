@@ -119,7 +119,7 @@ export function TaskExtras({ task, members, editable }: { task: TaskWithProject;
             <Text style={{ color: c.text, fontWeight: '600' }}>
               {m.user_id === userId ? 'You' : (m.user_id && names.get(m.user_id)) || 'Former member'}
             </Text>
-            <Text style={{ color: c.textMuted, fontSize: 13 }}>{now ? timeAgo(m.created_at, now) : ''}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 14 }}>{now ? timeAgo(m.created_at, now) : ''}</Text>
           </View>
           <Body>{m.content}</Body>
           {m.user_id === userId ? (
@@ -131,7 +131,7 @@ export function TaskExtras({ task, members, editable }: { task: TaskWithProject;
                 if (await confirm('Delete comment?', 'It is removed for everyone.', 'Delete')) void act(m.id, () => deleteComment(m.id));
               }}
               style={{ alignSelf: 'flex-end' }}>
-              <Text style={{ color: c.danger, fontSize: 13 }}>Delete</Text>
+              <Text style={{ color: c.danger, fontSize: 14 }}>Delete</Text>
             </Pressable>
           ) : null}
         </Card>

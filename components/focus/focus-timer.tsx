@@ -209,7 +209,7 @@ export function FocusTimer({
           </span>
           <span
             className={cn(
-              "mt-3 text-[11px] font-semibold uppercase tracking-[0.2em]",
+              "mt-3 text-xs font-semibold uppercase tracking-[0.2em]",
               isPaused ? "text-amber-500" : "text-slate-400"
             )}
           >
@@ -267,7 +267,7 @@ export function FocusTimer({
           type="button"
           onClick={toggleSound}
           aria-pressed={soundEnabled}
-          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 hover:bg-slate-50"
+          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 min-h-11 text-sm hover:bg-slate-50"
         >
           {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
           Sound {soundEnabled ? "on" : "off"}
@@ -277,7 +277,7 @@ export function FocusTimer({
           onClick={toggleTick}
           disabled={!soundEnabled}
           aria-pressed={tickEnabled}
-          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 hover:bg-slate-50 disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 min-h-11 text-sm hover:bg-slate-50 disabled:opacity-50"
         >
           {tickEnabled ? <Timer className="h-3.5 w-3.5" /> : <TimerOff className="h-3.5 w-3.5" />}
           Ticking {tickEnabled ? "on" : "off"}

@@ -29,7 +29,19 @@ const projectSchema = z.object({
 
 export function CreateProjectDialog({ trigger, defaultOpen = false }: { trigger?: React.ReactElement; defaultOpen?: boolean }) {
   const router = useRouter()
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpenState] = useState(defaultOpen)
+  // The "+" in the top bar links to ?new=true. On this page already, that is only
+  // a new prop, not a new mount, so follow it; and drop it from the address on
+  // close, or a second press would change nothing.
+  const [asked, setAsked] = useState(defaultOpen)
+  if (asked !== defaultOpen) {
+    setAsked(defaultOpen)
+    if (defaultOpen) setOpenState(true)
+  }
+  function setOpen(next: boolean) {
+    setOpenState(next)
+    if (!next && defaultOpen && navigator.onLine) router.replace('/dashboard/projects', { scroll: false })
+  }
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<{ name?: string; description?: string; root?: { message: string; details?: any; } }>({})
 
@@ -96,7 +108,7 @@ export function CreateProjectDialog({ trigger, defaultOpen = false }: { trigger?
         render={trigger || (
           <Button className="rounded-xl shadow-sm h-10 px-4">
             <Plus className="w-4 h-4 md:mr-1.5" />
-            <span className="hidden md:inline">Create Project</span>
+            <span className="sr-only md:not-sr-only">Create Project</span>
           </Button>
         )} 
       />

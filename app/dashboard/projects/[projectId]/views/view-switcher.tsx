@@ -13,7 +13,7 @@ const META: Record<TaskView, { label: string; Icon: typeof List }> = {
 
 export function ViewSwitcher({ view, onChange }: { view: TaskView; onChange: (v: TaskView) => void }) {
   return (
-    <div role="tablist" aria-label="Project view" className="inline-flex rounded-lg border border-border bg-slate-50 p-0.5">
+    <div role="tablist" aria-label="Project view" className="flex w-full rounded-lg border sm:inline-flex sm:w-auto border-border bg-slate-50 p-0.5">
       {TASK_VIEWS.map((v) => {
         const { label, Icon } = META[v]
         const active = v === view
@@ -25,11 +25,11 @@ export function ViewSwitcher({ view, onChange }: { view: TaskView; onChange: (v:
             aria-selected={active}
             onClick={() => onChange(v)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
+              'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-sm md:min-h-8 md:px-3 font-semibold transition-colors',
               active ? 'bg-white text-foreground shadow-sm' : 'text-slate-500 hover:text-slate-800'
             )}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="hidden h-4 w-4 min-[360px]:block" />
             {label}
           </button>
         )

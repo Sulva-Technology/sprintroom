@@ -21,7 +21,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           {children}
           <ServiceWorkerRegistrar />
           <PWAInstaller />
-          <Toaster position="bottom-right" />
+          <Toaster position="bottom-right" mobileOffset={{ bottom: 80 }} />
         </TooltipProvider>
       </body>
     </html>

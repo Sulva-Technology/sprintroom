@@ -21,7 +21,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
   
   return (
     <div className={cn(
-      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide uppercase transition-colors shadow-sm border",
+      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide uppercase transition-colors shadow-sm border",
       config.bg, 
       config.text,
       `border-${config.text.split('-')[1]}-200`,

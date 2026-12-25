@@ -22,13 +22,13 @@ export function SilentWork({ silentTasks }: { silentTasks: any[] }) {
          {silentTasks.map(task => (
            <Card key={task.id} className="p-4 bg-slate-50/50 border-border group hover:bg-white transition-colors shadow-sm">
              <div className="flex items-start justify-between mb-3">
-               <Avatar className="h-6 w-6">
+               <Avatar className="h-8 w-8">
                  <AvatarImage src={task.owner?.avatar_url} />
-                 <AvatarFallback className="bg-slate-200 text-slate-600 text-[10px] font-bold">
+                 <AvatarFallback className="bg-slate-200 text-slate-600 text-xs font-bold">
                    {task.owner?.initials || '?'}
                  </AvatarFallback>
                </Avatar>
-               <div className="flex items-center text-[10px] uppercase font-bold text-slate-500 bg-white px-1.5 py-0.5 rounded shadow-sm border">
+               <div className="flex items-center text-xs uppercase font-bold text-slate-500 bg-white px-1.5 py-0.5 rounded shadow-sm border">
                  <Clock className="w-3 h-3 mr-1" />
                  {formatDistanceToNow(new Date(task.updated_at))}
                </div>
@@ -36,7 +36,7 @@ export function SilentWork({ silentTasks }: { silentTasks: any[] }) {
 
              <h4 className="font-semibold text-sm mb-3 min-h-[40px]">{task.title}</h4>
 
-             <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                <FolderKanban className="w-3 h-3 text-slate-400" />
                <span className="truncate">{task.project?.name}</span>
              </div>

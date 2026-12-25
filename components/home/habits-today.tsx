@@ -39,7 +39,7 @@ export function HabitsToday({ habits, todayKey }: { habits: Habit[]; todayKey: s
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           Habits <span className="font-normal">({doneCount} of {rows.length})</span>
         </h2>
-        <Link href="/dashboard/rhythms" className="text-sm font-medium text-primary hover:underline">See streaks</Link>
+        <Link href="/dashboard/rhythms" className="tap text-sm font-medium text-primary hover:underline">See streaks</Link>
       </div>
       <ul className="divide-y divide-border/40 rounded-xl border border-border/60 bg-white">
         {rows.map((h) => {

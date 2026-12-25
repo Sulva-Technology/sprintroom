@@ -146,7 +146,7 @@ export function AiSuggestionsPanel({ showLabel }: { showLabel?: boolean }) {
                     <Badge
                       variant="outline"
                       className={cn(
-                        'text-[10px] rounded-full px-1.5 py-0.5 font-semibold',
+                        'text-xs rounded-full px-1.5 py-0.5 font-semibold',
                         s.is_rhythm
                           ? 'border-purple-200 bg-purple-50 text-purple-700'
                           : 'border-blue-200 bg-blue-50 text-blue-700'
@@ -170,7 +170,7 @@ export function AiSuggestionsPanel({ showLabel }: { showLabel?: boolean }) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="shrink-0 rounded-xl h-8 text-xs hover:bg-primary/10 hover:text-primary font-semibold px-3"
+                    className="shrink-0 rounded-xl text-xs hover:bg-primary/10 hover:text-primary font-semibold px-3"
                     onClick={() => handleAccept(s, i)}
                   >
                     Add
@@ -178,7 +178,7 @@ export function AiSuggestionsPanel({ showLabel }: { showLabel?: boolean }) {
                 )}
               </div>
               <div className="bg-amber-50/80 border border-amber-100/80 rounded-xl px-3 py-2">
-                <p className="text-[11px] text-amber-800/80 leading-relaxed">
+                <p className="text-xs text-amber-800/80 leading-relaxed">
                   <span className="font-semibold">Why: </span>{s.reason}
                 </p>
               </div>
@@ -190,7 +190,7 @@ export function AiSuggestionsPanel({ showLabel }: { showLabel?: boolean }) {
         {!isPending && suggestions.length > 0 && (
           <div className="px-6 py-4 border-t border-border/30 flex justify-between items-center bg-slate-50/50">
             <p className="text-xs text-muted-foreground">{suggestions.length} suggestion{suggestions.length !== 1 ? 's' : ''} generated</p>
-            <Button size="sm" variant="ghost" onClick={fetchSuggestions} className="rounded-full text-xs h-8">
+            <Button size="sm" variant="ghost" onClick={fetchSuggestions} className="rounded-full text-xs">
               <RefreshCw className="w-3 h-3 mr-1.5" /> Regenerate
             </Button>
           </div>

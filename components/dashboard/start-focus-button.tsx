@@ -53,7 +53,7 @@ export function StartFocusButton() {
         variant="outline"
         onClick={() => start(TWO_MINUTES)}
         disabled={loading !== null}
-        className="h-9 rounded-full bg-white"
+        className="rounded-full bg-white"
       >
         {loading === TWO_MINUTES && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Just 2 min
@@ -63,7 +63,7 @@ export function StartFocusButton() {
         size="sm"
         onClick={() => start(25)}
         disabled={loading !== null}
-        className="rounded-full shadow-sm bg-primary text-primary-foreground h-9"
+        className="rounded-full shadow-sm bg-primary text-primary-foreground"
       >
         {loading === 25 ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Timer className="w-4 h-4 mr-2" />}
         Start Focus

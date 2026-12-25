@@ -1,9 +1,10 @@
 'use client'
 
+import { cn } from '@/lib/utils'
 import { TASK_PRIORITIES } from '@/lib/tasks/updatable-fields'
 import { DEFAULT_BOARD_FILTERS, activeFilterCount, type BoardFilters } from '@/lib/tasks/board'
 
-const SELECT = 'h-9 rounded-lg border border-border bg-white px-2 text-sm'
+const SELECT = 'h-9 min-w-0 rounded-lg border border-border bg-white px-2 text-sm capitalize'
 
 export function BoardFilterBar({
   filters,
@@ -16,6 +17,7 @@ export function BoardFilterBar({
   subtaskCount = 0,
   showSubtasks = false,
   onShowSubtasks,
+  open,
 }: {
   filters: BoardFilters
   onChange: (f: BoardFilters) => void
@@ -27,12 +29,14 @@ export function BoardFilterBar({
   subtaskCount?: number
   showSubtasks?: boolean
   onShowSubtasks?: (show: boolean) => void
+  /** Phones only: five dropdowns push the tasks off the screen, so they stay folded. */
+  open: boolean
 }) {
   const set = (patch: Partial<BoardFilters>) => onChange({ ...filters, ...patch })
   const active = activeFilterCount(filters)
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-1">
+    <div className={cn('grid-cols-2 items-center gap-2 px-1 md:flex md:flex-wrap', open ? 'grid' : 'hidden')}>
       <select aria-label="Filter by owner" value={filters.owner} onChange={(e) => set({ owner: e.target.value })} className={SELECT}>
         <option value="all">Anyone</option>
         <option value="me">Me</option>
@@ -77,7 +81,7 @@ export function BoardFilterBar({
         </label>
       )}
       {active > 0 && (
-        <button onClick={() => onChange(DEFAULT_BOARD_FILTERS)} className="text-sm font-medium text-primary">
+        <button onClick={() => onChange(DEFAULT_BOARD_FILTERS)} className="col-span-2 min-h-11 text-sm font-medium text-primary md:min-h-9">
           Clear {active} filter{active === 1 ? '' : 's'} · showing {shown}/{total}
         </button>
       )}

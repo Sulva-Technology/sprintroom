@@ -164,7 +164,7 @@ export default async function FocusSessionsPage() {
 
                     <div className="text-right">
                        {session.distractions_count > 0 && (
-                         <div className="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-amber-100">
+                         <div className="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-amber-100">
                             <Zap className="w-3 h-3" />
                             {session.distractions_count} distractions
                          </div>

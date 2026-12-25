@@ -9,7 +9,7 @@ import { createCustomField, deleteCustomField, setCustomValue } from '@/app/acti
 import { runMutation } from '@/lib/tasks/mutation'
 import { FIELD_TYPES, FIELD_TYPE_LABEL, formatFieldValue, parseFieldInput, validateFieldValue, type FieldDef, type FieldType } from '@/lib/tasks/custom-fields'
 
-const selectClass = 'h-9 rounded-md border border-input bg-white px-2 text-sm disabled:opacity-60'
+const selectClass = 'h-10 rounded-lg border border-input bg-white px-2 text-sm disabled:opacity-60'
 
 export function CustomFieldsSection({
   taskId,
@@ -137,7 +137,7 @@ export function CustomFieldsSection({
           <Input
             type="date"
             aria-label={label}
-            className="h-9 w-44 bg-white"
+            className="w-44 bg-white"
             disabled={disabled}
             value={drafts[field.id] ?? (typeof stored === 'string' ? stored : '')}
             onChange={(e) => setDrafts((d) => ({ ...d, [field.id]: e.target.value }))}
@@ -149,7 +149,7 @@ export function CustomFieldsSection({
           <Input
             aria-label={label}
             inputMode={field.field_type === 'number' ? 'decimal' : undefined}
-            className="h-9 w-56 bg-white"
+            className="w-56 bg-white"
             disabled={disabled}
             maxLength={500}
             value={drafts[field.id] ?? (stored === undefined || stored === null ? '' : formatFieldValue(field, stored))}
@@ -171,7 +171,7 @@ export function CustomFieldsSection({
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-semibold text-slate-800">Custom fields</h3>
         {isAdmin && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800">
+          <button type="button" onClick={() => setAdding(true)} className="tap inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800">
             <Plus className="h-3.5 w-3.5" /> Add field
           </button>
         )}
@@ -187,7 +187,7 @@ export function CustomFieldsSection({
               {control(field)}
               {busy === field.id && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
               {isAdmin && (
-                <button type="button" onClick={() => void removeField(field)} aria-label={`Delete field ${field.name}`} className="ml-auto text-slate-300 hover:text-red-500">
+                <button type="button" onClick={() => void removeField(field)} aria-label={`Delete field ${field.name}`} className="ml-auto tap p-1 text-slate-400 hover:text-red-500">
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
@@ -207,19 +207,19 @@ export function CustomFieldsSection({
           className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-white p-3"
         >
           <div className="flex flex-wrap gap-2">
-            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Field name" aria-label="Field name" maxLength={60} className="h-9 min-w-40 flex-1" />
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Field name" aria-label="Field name" maxLength={60} className="min-w-40 flex-1" />
             <select aria-label="Field type" className={selectClass} value={newType} onChange={(e) => setNewType(e.target.value as FieldType)}>
               {FIELD_TYPES.map((t) => (
                 <option key={t} value={t}>{FIELD_TYPE_LABEL[t]}</option>
               ))}
             </select>
           </div>
-          {newType === 'dropdown' && <Input value={newOptions} onChange={(e) => setNewOptions(e.target.value)} placeholder="Options, separated by commas" aria-label="Dropdown options" className="h-9" />}
+          {newType === 'dropdown' && <Input value={newOptions} onChange={(e) => setNewOptions(e.target.value)} placeholder="Options, separated by commas" aria-label="Dropdown options" />}
           <div className="flex gap-2">
-            <button type="submit" disabled={!newName.trim() || busy === 'new'} className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <button type="submit" disabled={!newName.trim() || busy === 'new'} className="inline-flex h-10 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
               {busy === 'new' && <Loader2 className="h-4 w-4 animate-spin" />} Create field
             </button>
-            <button type="button" onClick={() => setAdding(false)} className="h-8 rounded-md px-3 text-sm font-semibold text-slate-500 hover:text-slate-800">Cancel</button>
+            <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-md px-3 text-sm font-semibold text-slate-500 hover:text-slate-800">Cancel</button>
           </div>
         </form>
       )}

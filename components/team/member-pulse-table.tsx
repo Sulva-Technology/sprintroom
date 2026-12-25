@@ -8,15 +8,15 @@ import { formatDistanceToNow } from 'date-fns'
 function StatusBadge({ status }: { status: string }) {
   switch (status) {
     case 'Focusing now':
-      return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none px-2 shadow-none font-semibold uppercase text-[10px]">Focusing now</Badge>
+      return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none px-2 shadow-none font-semibold uppercase text-xs">Focusing now</Badge>
     case 'Moving':
-      return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none px-2 shadow-none font-semibold uppercase text-[10px]">Moving</Badge>
+      return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none px-2 shadow-none font-semibold uppercase text-xs">Moving</Badge>
     case 'Blocked':
-      return <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none px-2 shadow-none font-semibold uppercase text-[10px]">Blocked</Badge>
+      return <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none px-2 shadow-none font-semibold uppercase text-xs">Blocked</Badge>
     case 'Silent':
-      return <Badge className="bg-slate-100 text-slate-500 hover:bg-slate-100 border-none px-2 shadow-none font-semibold uppercase text-[10px]">Silent</Badge>
+      return <Badge className="bg-slate-100 text-slate-500 hover:bg-slate-100 border-none px-2 shadow-none font-semibold uppercase text-xs">Silent</Badge>
     case 'Overloaded':
-      return <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none px-2 shadow-none font-semibold uppercase text-[10px]">Overloaded</Badge>
+      return <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none px-2 shadow-none font-semibold uppercase text-xs">Overloaded</Badge>
     default:
       return null
   }

@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '600' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  badgeText: { fontSize: 12, fontWeight: '600' },
-  metaText: { fontSize: 13 },
-  blocked: { fontSize: 13 },
+  badgeText: { fontSize: 13, fontWeight: '600' },
+  metaText: { fontSize: 14 },
+  blocked: { fontSize: 14 },
 });

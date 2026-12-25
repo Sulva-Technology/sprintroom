@@ -31,7 +31,7 @@ export default function Rhythms() {
         <>
           <HabitsToday habits={habits} todayKey={todayKey} />
           <SectionHeader>Your rhythms</SectionHeader>
-          <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: space.sm }}>
+          <Text style={{ color: c.textMuted, fontSize: 14, marginBottom: space.sm }}>
             Each square is a day in the last 4 weeks. Missing one is fine. Just never miss twice.
           </Text>
           {data.map(({ rhythm, habits: own }) => {
@@ -44,6 +44,7 @@ export default function Rhythms() {
                     accessibilityRole="button"
                     accessibilityLabel={`Edit ${rhythm.name}`}
                     hitSlop={12}
+                    style={styles.edit}
                     onPress={() => router.push({ pathname: '/rhythm/edit', params: { id: rhythm.id } })}>
                     <Text style={{ color: c.primary, fontWeight: '600' }}>Edit</Text>
                   </Pressable>
@@ -52,12 +53,12 @@ export default function Rhythms() {
                   <View key={h.key} style={{ gap: space.xs }}>
                     <View style={styles.head}>
                       <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', flex: 1 }}>{h.title}</Text>
-                      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>
+                      <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>
                         {streakLabel(h.streak) ?? 'No streak yet'}
                         {h.best > h.streak ? <Text style={{ color: c.textMuted, fontWeight: '400' }}>{` · best ${h.best}`}</Text> : null}
                       </Text>
                     </View>
-                    <Text style={{ color: c.textMuted, fontSize: 13 }}>{days.get(h.title)}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 14 }}>{days.get(h.title)}</Text>
                     <HabitChain chain={h.chain} />
                   </View>
                 ))}
@@ -73,5 +74,6 @@ export default function Rhythms() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  edit: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
   name: { fontSize: 17, fontWeight: '700', flex: 1 },
 });

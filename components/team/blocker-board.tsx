@@ -50,10 +50,10 @@ export function BlockerBoard({ blockedTasks }: { blockedTasks: any[] }) {
                     <div className="absolute top-0 left-0 w-1 h-full bg-red-500" />
                     
                     <div className="flex items-start justify-between mb-2">
-                       <Badge variant="outline" className="bg-white border-red-200 text-red-700 font-semibold text-[10px] uppercase shadow-sm">
+                       <Badge variant="outline" className="bg-white border-red-200 text-red-700 font-semibold text-xs uppercase shadow-sm">
                          Blocked
                        </Badge>
-                       <div className="flex items-center text-[11px] text-muted-foreground font-medium bg-white px-2 py-0.5 rounded border shadow-sm">
+                       <div className="flex items-center text-xs text-muted-foreground font-medium bg-white px-2 py-0.5 rounded border shadow-sm">
                          <Clock className="w-3 h-3 mr-1" />
                          {formatDistanceToNow(new Date(task.updated_at))}
                        </div>
@@ -62,7 +62,7 @@ export function BlockerBoard({ blockedTasks }: { blockedTasks: any[] }) {
                     <h4 className="font-bold text-foreground mb-1 leading-tight">{task.title}</h4>
                     
                     <div className="bg-white rounded-lg p-2.5 border border-red-100 shadow-sm mt-3 mb-4 relative">
-                       <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-red-600 uppercase tracking-widest">Reason</div>
+                       <div className="absolute -top-2 left-3 bg-white px-1 text-xs font-bold text-red-600 uppercase tracking-widest">Reason</div>
                        <p className="text-sm text-red-900/80 font-medium leading-relaxed align-middle">
                          {task.blocked_reason || 'No reason provided.'}
                        </p>
@@ -74,7 +74,7 @@ export function BlockerBoard({ blockedTasks }: { blockedTasks: any[] }) {
                         <span className="max-w-[120px] truncate">{task.project?.name}</span>
                       </div>
                       
-                      <Button size="sm" variant="outline" className="h-7 text-xs bg-white text-slate-700 hover:text-primary hover:bg-slate-50 transition-colors shadow-sm" render={<Link href={`/dashboard/projects/${task.project_id}`} />}>
+                      <Button size="sm" variant="outline" className="text-xs bg-white text-slate-700 hover:text-primary hover:bg-slate-50 transition-colors shadow-sm" render={<Link href={`/dashboard/projects/${task.project_id}`} />}>
                          View <ArrowRight className="w-3 h-3 ml-1" />
                       </Button>
                     </div>

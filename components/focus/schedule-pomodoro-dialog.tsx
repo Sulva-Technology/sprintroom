@@ -129,7 +129,7 @@ export function SchedulePomodoroDialog({
           </div>
 
           {!isSubscribed && (
-            <div className="bg-amber-50 text-amber-800 text-[11px] leading-relaxed p-3 rounded-xl border border-amber-200/50">
+            <div className="bg-amber-50 text-amber-800 text-xs leading-relaxed p-3 rounded-xl border border-amber-200/50">
               <p className="font-semibold mb-0.5">Push Notifications Recommended</p>
               Allow notifications when prompted to receive your 5-minute session warning.
             </div>

@@ -108,5 +108,5 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   main: { flex: 1, gap: 2 },
   title: { fontSize: 15, fontWeight: '600' },
-  time: { fontSize: 12, marginTop: 4 },
+  time: { fontSize: 13, marginTop: 4 },
 });

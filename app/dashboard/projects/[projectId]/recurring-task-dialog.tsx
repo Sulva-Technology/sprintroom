@@ -61,7 +61,7 @@ export function RecurringTaskDialog({ projectId }: { projectId: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={(
-          <Button variant="ghost" size="sm" className="h-9 rounded-xl text-slate-500 hover:text-primary hover:bg-primary/5">
+          <Button variant="ghost" size="sm" className="rounded-xl text-slate-500 hover:text-primary hover:bg-primary/5">
             <Repeat className="w-4 h-4 mr-2" />
             Recurring Rules
           </Button>

@@ -118,7 +118,7 @@ export function InviteMemberDialog({
               Invite link ready
             </div>
             <div className="flex gap-2">
-              <Input value={inviteLink} readOnly className="h-9 rounded-lg bg-white text-xs" />
+              <Input value={inviteLink} readOnly className="rounded-lg bg-white text-xs" />
               <Button type="button" variant="outline" size="icon-lg" onClick={handleCopyInviteLink} className="rounded-lg">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>

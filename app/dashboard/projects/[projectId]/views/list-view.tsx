@@ -31,7 +31,7 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen,
         const isCollapsed = collapsed.has(status)
         return (
           <section key={status} aria-label={`${STATUS_LABEL[status] ?? status} tasks`}>
-            <div className="mb-1.5 flex items-center gap-2">
+            <div className="mb-1 flex items-center gap-3 pl-3">
               {selection && (
                 <SelectBox
                   label={`Select all ${STATUS_LABEL[status] ?? status} tasks`}
@@ -44,7 +44,7 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen,
                 type="button"
                 onClick={() => toggle(status)}
                 aria-expanded={!isCollapsed}
-                className="flex items-center gap-2 text-sm font-bold text-slate-700"
+                className="flex min-h-11 flex-1 items-center gap-2 text-base font-bold text-slate-700 md:min-h-9"
               >
                 {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 <span className={cn('h-2.5 w-2.5 rounded-full', STATUS_DOT[status] ?? 'bg-slate-400')} />
@@ -61,7 +61,7 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen,
                   return (
                     <li
                       key={task.id}
-                      className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 hover:bg-slate-50"
+                      className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 hover:bg-slate-50"
                       onClick={() => onOpen(task.id)}
                     >
                       {selection && (
@@ -75,7 +75,7 @@ export function ListView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen,
                           onOpen(task.id)
                         }}
                         // min-w keeps the title readable on a phone: below it, the badges and date wrap to a second line instead of squeezing it.
-                        className={cn('min-w-[9rem] flex-1 truncate text-left text-sm font-medium', task.status === 'done' && 'text-slate-400 line-through')}
+                        className={cn('min-h-11 min-w-[9rem] flex-1 py-1.5 text-left md:min-h-0 text-base font-medium md:truncate md:text-sm', task.status === 'done' && 'text-slate-400 line-through')}
                       >
                         {task.title}
                       </button>

@@ -67,7 +67,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="w-full flex-col flex animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-8 relative">
-        <Link href="/login" className="absolute -top-12 left-0 text-muted-foreground hover:text-foreground flex items-center text-sm font-medium transition-colors">
+        <Link href="/login" className="absolute -top-14 left-0 min-h-11 text-muted-foreground hover:text-foreground flex items-center text-sm font-medium transition-colors">
           <ArrowLeft className="w-4 h-4 mr-1" />
           Back
         </Link>

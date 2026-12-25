@@ -128,7 +128,7 @@ export function TimeSection({
                 (busy === e.id ? (
                   <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
                 ) : (
-                  <button type="button" onClick={() => remove(e)} aria-label={`Remove ${formatDuration(e.minutes)} entry`} className="text-slate-300 hover:text-red-500">
+                  <button type="button" onClick={() => remove(e)} aria-label={`Remove ${formatDuration(e.minutes)} entry`} className="tap p-1 text-slate-400 hover:text-red-500">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 ))}
@@ -146,10 +146,10 @@ export function TimeSection({
           className="space-y-2"
         >
           <div className="flex flex-wrap gap-2">
-            <Input value={duration} onChange={(ev) => { setDuration(ev.target.value); setError(null) }} placeholder="1h 30m" aria-label="Time spent" aria-invalid={error ? true : undefined} className="h-9 w-28 bg-white" />
-            <Input type="date" value={date} onChange={(ev) => setDate(ev.target.value)} aria-label="Date" className="h-9 w-40 bg-white" />
-            <Input value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="What did you work on? (optional)" maxLength={500} aria-label="Note" className="h-9 min-w-40 flex-1 bg-white" />
-            <button type="submit" disabled={!duration.trim() || busy === 'add'} className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <Input value={duration} onChange={(ev) => { setDuration(ev.target.value); setError(null) }} placeholder="1h 30m" aria-label="Time spent" aria-invalid={error ? true : undefined} className="w-28 bg-white" />
+            <Input type="date" value={date} onChange={(ev) => setDate(ev.target.value)} aria-label="Date" className="w-40 bg-white" />
+            <Input value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="What did you work on? (optional)" maxLength={500} aria-label="Note" className="min-w-40 flex-1 bg-white" />
+            <button type="submit" disabled={!duration.trim() || busy === 'add'} className="inline-flex h-10 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
               {busy === 'add' && <Loader2 className="h-4 w-4 animate-spin" />}
               Log time
             </button>

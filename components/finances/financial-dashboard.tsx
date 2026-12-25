@@ -41,7 +41,7 @@ import {
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { toast } from 'sonner'
 import { EditEntryDialog } from './edit-entry-dialog'
 import { deleteFinancialEntry } from '@/app/actions/finances'
@@ -83,46 +83,11 @@ const CURRENCIES = {
   NGN: { symbol: '₦', code: 'NGN', name: 'NGN (₦)' }
 }
 
-const detectCurrencyFromLocaleOrTimezone = (): { code: string; symbol: string } => {
-  if (typeof window === 'undefined') return { code: 'USD', symbol: '$' }
-  try {
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
-    const locale = navigator.language || ''
-    if (timezone.includes('London') || timezone.includes('Dublin') || locale.startsWith('en-GB')) {
-      return { code: 'GBP', symbol: '£' }
-    }
-    if (
-      timezone.includes('Europe') || 
-      ['de', 'fr', 'it', 'es', 'nl', 'be', 'at', 'fi', 'gr', 'pt'].some(l => locale.startsWith(l))
-    ) {
-      return { code: 'EUR', symbol: '€' }
-    }
-    if (timezone.includes('Tokyo') || timezone.includes('Asia/Tokyo') || locale.startsWith('ja')) {
-      return { code: 'JPY', symbol: '¥' }
-    }
-    if (timezone.includes('Calcutta') || timezone.includes('Kolkata') || locale.startsWith('hi') || locale.startsWith('en-IN')) {
-      return { code: 'INR', symbol: '₹' }
-    }
-    if (timezone.includes('Lagos') || timezone.includes('Africa/Lagos') || locale.startsWith('en-NG')) {
-      return { code: 'NGN', symbol: '₦' }
-    }
-    if (timezone.includes('Sydney') || timezone.includes('Melbourne') || timezone.includes('Australia') || locale.startsWith('en-AU')) {
-      return { code: 'AUD', symbol: 'A$' }
-    }
-    if (timezone.includes('Toronto') || timezone.includes('Vancouver') || timezone.includes('Canada') || locale.startsWith('en-CA')) {
-      return { code: 'CAD', symbol: 'CA$' }
-    }
-  } catch (e) {
-    console.error(e)
-  }
-  return { code: 'USD', symbol: '$' }
-}
-
 export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, projects }: FinancialDashboardProps) {
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [timeframe, setTimeframe] = useState<string>('30D')
-  const { currencyMode, resolvedCurrency, setCurrencyMode } = useCurrencyPreference()
+  const { autoResolved, currencyMode, resolvedCurrency, setCurrencyMode } = useCurrencyPreference()
   
   // Edit & Delete state
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null)
@@ -242,7 +207,7 @@ export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, 
               <SelectValue placeholder="Change currency" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="auto">Auto ({detectCurrencyFromLocaleOrTimezone().code})</SelectItem>
+              <SelectItem value="auto">Auto ({autoResolved.code})</SelectItem>
               {Object.values(CURRENCIES).map((currency) => (
                 <SelectItem key={currency.code} value={currency.code}>
                   {currency.name}
@@ -309,7 +274,7 @@ export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Charts Section */}
         <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Cash Flow Trends</CardTitle>
               <CardDescription>Daily cash flow by transaction date</CardDescription>
@@ -319,7 +284,7 @@ export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, 
                 <button
                   key={tf}
                   onClick={() => setTimeframe(tf)}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
+                  className={`min-h-11 min-w-11 px-3 text-sm font-semibold rounded-lg md:min-h-8 transition-all ${
                     timeframe === tf
                       ? 'bg-white text-slate-800 shadow-sm border border-slate-200/50'
                       : 'text-slate-500 hover:text-slate-800'
@@ -407,7 +372,7 @@ export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, 
           </div>
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <div className="relative w-full sm:w-auto">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
                 placeholder="Search..."
                 className="pl-9 w-full sm:w-[150px] md:w-[200px]"
@@ -444,7 +409,7 @@ export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, 
               <tbody className="divide-y divide-slate-100">
                 {filteredEntries.map((entry) => (
                   <tr key={entry.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{format(new Date(entry.entry_date), 'MMM d, yyyy')}</td>
+                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{format(parseISO(entry.entry_date), 'MMM d, yyyy')}</td>
                     <td className="px-4 py-3 font-medium text-slate-900">{entry.description}</td>
                     <td className="px-4 py-3">
                       {entry.projects?.name ? (
@@ -476,7 +441,7 @@ export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, 
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(entry)}
-                          className="h-8 w-8 text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
+                          className="text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </Button>
@@ -485,7 +450,7 @@ export function FinancialDashboard({ entries, metrics, aiInsights, workspaceId, 
                           size="icon"
                           onClick={() => handleDelete(entry.id)}
                           disabled={isDeleting === entry.id}
-                          className="h-8 w-8 text-slate-400 hover:text-rose-600 hover:bg-slate-50"
+                          className="text-slate-400 hover:text-rose-600 hover:bg-slate-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>

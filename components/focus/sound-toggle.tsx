@@ -14,7 +14,7 @@ export function SoundToggle({ soundEnabled, toggleSound }: SoundToggleProps) {
       variant="ghost" 
       size="sm" 
       onClick={toggleSound}
-      className={`rounded-full w-7 h-7 p-0 hover:bg-slate-100/50 ${soundEnabled ? 'text-emerald-600' : 'text-slate-400'}`}
+      className={`rounded-full p-0 hover:bg-slate-100/50 ${soundEnabled ? 'text-emerald-600' : 'text-slate-400'}`}
       aria-label={soundEnabled ? "Disable sound" : "Enable sound"}
       title={soundEnabled ? "Disable sound" : "Enable sound"}
     >

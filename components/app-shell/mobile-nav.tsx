@@ -30,7 +30,7 @@ export function MobileNav() {
               )}>
                 <Icon className={cn("w-5 h-5", isActive ? "stroke-[2.5px]" : "stroke-[2px]")} />
               </div>
-              <span className={cn("text-[10px] font-medium", isActive ? "text-primary font-semibold" : "")}>{item.label}</span>
+              <span className={cn("text-xs font-medium leading-none", isActive ? "text-primary font-semibold" : "")}>{item.label}</span>
             </Link>
           )
         })}

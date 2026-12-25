@@ -52,7 +52,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   return (
     <OfflineProvider>
-      <div className="flex h-screen overflow-hidden bg-[#F7F8FA] font-sans selection:bg-primary/20">
+      <div className="flex h-dvh overflow-hidden bg-[#F7F8FA] font-sans selection:bg-primary/20">
         <AlarmManager hourlyNudges={profile?.rhythm_nudges_enabled ?? false} />
         <TimezoneSync savedTimezone={profile?.timezone} />
         <RealtimePulse workspaceId={activeWorkspaceId} userId={user.id} />

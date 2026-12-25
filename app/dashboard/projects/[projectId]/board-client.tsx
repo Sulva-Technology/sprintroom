@@ -11,7 +11,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { Download, Plus } from 'lucide-react'
+import { Download, SlidersHorizontal, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CreateTaskDialog } from './create-task-dialog'
@@ -34,7 +34,7 @@ import { actionableIds, setGroupSelected, summarizeBulk, toggleSelected } from '
 import { bulkAssignOwner, bulkDeleteTasks, bulkUpdateTasks } from '@/app/actions/bulk'
 import { BulkBar } from './views/bulk-bar'
 import { openPrerequisiteCounts, subtaskProgress, topLevelTasks, type DependencyEdge } from '@/lib/tasks/hierarchy'
-import { DEFAULT_BOARD_FILTERS, filterBoardTasks, planStatusMove, type BoardFilters } from '@/lib/tasks/board'
+import { DEFAULT_BOARD_FILTERS, activeFilterCount, filterBoardTasks, planStatusMove, type BoardFilters } from '@/lib/tasks/board'
 
 const STATUSES = ['backlog', 'today', 'doing', 'blocked', 'review', 'done']
 
@@ -81,6 +81,7 @@ export function BoardClient({
   const [view, setView] = useState<TaskView>(initialView)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [filters, setFilters] = useState<BoardFilters>(DEFAULT_BOARD_FILTERS)
   const [blockingTaskId, setBlockingTaskId] = useState<string | null>(null)
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -267,12 +268,16 @@ export function BoardClient({
     <div className="h-full flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <ViewSwitcher view={view} onChange={changeView} />
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv} disabled={visible.length === 0} className="h-9 rounded-full">
-            <Download className="mr-1.5 h-4 w-4" />Export CSV
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <Button variant="outline" size="sm" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className="flex-1 rounded-full bg-white md:hidden">
+            <SlidersHorizontal className="h-4 w-4" />
+            {activeFilterCount(filters) > 0 ? `Filters (${activeFilterCount(filters)})` : 'Filters'}
+          </Button>
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={visible.length === 0} aria-label="Export CSV" className="rounded-full">
+            <Download className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Export CSV</span>
           </Button>
           {canEdit && (
-            <CreateTaskDialog projectId={project.id} trigger={<Button size="sm" className="rounded-full h-9 px-4 shadow-sm bg-primary text-primary-foreground focus-visible:ring-offset-2"><Plus className="w-4 h-4 mr-1.5" />New Task</Button>} />
+            <CreateTaskDialog projectId={project.id} trigger={<Button size="sm" className="rounded-full px-4 shadow-sm bg-primary text-primary-foreground focus-visible:ring-offset-2"><Plus className="w-4 h-4 mr-1.5" />New Task</Button>} />
           )}
         </div>
       </div>
@@ -288,6 +293,7 @@ export function BoardClient({
         subtaskCount={subtaskCount}
         showSubtasks={showSubtasks}
         onShowSubtasks={setShowSubtasks}
+        open={filtersOpen}
       />
 
       {view !== 'board' && (

@@ -18,7 +18,7 @@ import {
   type EntryType,
 } from '@/core/finances';
 import { isAdmin } from '@/core/members';
-import { dateKeyInTimeZone, deviceTimeZone, toDeadlineIso } from '@/core/tasks';
+import { dateKeyInTimeZone, deviceTimeZone, shortDate, toDeadlineIso } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
 import { confirm } from '@/lib/confirm';
 import { space, useColors } from '@/lib/theme';
@@ -72,7 +72,7 @@ function AddEntry({ workspaceId, projects, onAdded }: { workspaceId: string; pro
         <Chip label="Workspace" selected={visibility === 'workspace'} onPress={() => setVisibility('workspace')} />
         <Chip label="Personal" selected={visibility === 'personal'} onPress={() => setVisibility('personal')} />
       </ChipRow>
-      <Body muted style={{ fontSize: 13 }}>Workspace admins can see both kinds.</Body>
+      <Body muted style={{ fontSize: 14 }}>Workspace admins can see both kinds.</Body>
       {projects.length ? (
         <ChipRow>
           <Chip label="No project" selected={projectId === null} onPress={() => setProjectId(null)} />
@@ -159,7 +159,7 @@ function Finances() {
         <Row
           key={e.id}
           title={e.description}
-          detail={[e.entry_date, e.project_name, e.visibility === 'personal' ? 'Personal' : null].filter(Boolean).join(' · ')}
+          detail={[shortDate(e.entry_date, dateKeyInTimeZone(new Date(), deviceTimeZone())), e.project_name, e.visibility === 'personal' ? 'Personal' : null].filter(Boolean).join(' · ')}
           onPress={admin || e.created_by === userId ? () => void remove(e) : undefined}
           right={
             <Text style={{ color: e.type === 'income' ? c.success : e.type === 'expense' ? c.danger : c.text, fontWeight: '700' }}>

@@ -75,7 +75,7 @@ export function CreateRecurringTaskDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={(
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full">
+          <Button variant="outline" size="sm" className="gap-1.5 rounded-full">
             <Plus className="w-3.5 h-3.5" />
             Add Rule
           </Button>

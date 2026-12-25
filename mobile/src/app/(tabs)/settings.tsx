@@ -97,7 +97,7 @@ export default function Settings() {
               ]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: c.text, fontWeight: active ? '700' : '500', fontSize: 16 }}>{m.name}</Text>
-                <Text style={{ color: c.textMuted, fontSize: 13 }}>{ROLE_LABELS[m.role] ?? m.role}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 14 }}>{ROLE_LABELS[m.role] ?? m.role}</Text>
               </View>
               <View style={[styles.radio, { borderColor: active ? c.primary : c.border }]}>
                 {active ? <View style={[styles.radioDot, { backgroundColor: c.primary }]} /> : null}

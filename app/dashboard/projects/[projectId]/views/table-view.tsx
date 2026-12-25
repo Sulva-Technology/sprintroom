@@ -9,7 +9,7 @@ import { groupState } from '@/lib/tasks/selection'
 import { LabelChips, OwnerAvatar, SelectBox, StatusSelect, TaskBadges, type ViewProps } from './shared'
 
 const COLUMNS: { key: SortKey | null; label: string; className?: string }[] = [
-  { key: 'title', label: 'Task', className: 'min-w-[220px]' },
+  { key: 'title', label: 'Task', className: 'min-w-[180px] md:min-w-[220px]' },
   { key: 'status', label: 'Status' },
   { key: 'priority', label: 'Priority' },
   { key: 'deadline', label: 'Due' },
@@ -47,7 +47,7 @@ export function TableView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen
               return (
                 <th key={col.label} scope="col" aria-sort={ariaSort} className={cn('px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-500', col.className)}>
                   {col.key ? (
-                    <button type="button" onClick={() => setSort((s) => nextSort(s, col.key!))} className="inline-flex items-center gap-1 hover:text-slate-800">
+                    <button type="button" onClick={() => setSort((s) => nextSort(s, col.key!))} className="tap inline-flex items-center gap-1 hover:text-slate-800">
                       {col.label}
                       {active ? (
                         sort!.dir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
@@ -75,18 +75,18 @@ export function TableView({ tasks, canEdit, todayKey, labelsById, onMove, onOpen
                   </td>
                 )}
                 <td className={cn('px-3 py-2 font-medium', task.status === 'done' && 'text-slate-400 line-through')}>
-                  <button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); onOpen(task.id) }}>
+                  <button type="button" className="tap py-1.5 text-left" onClick={(e) => { e.stopPropagation(); onOpen(task.id) }}>
                     {task.title}
                   </button>
                   <span className="ml-2 align-middle"><TaskBadges task={task} /></span>
                 </td>
                 <td className="px-3 py-2"><StatusSelect task={task} canEdit={canEdit} onMove={onMove} /></td>
                 <td className="px-3 py-2"><PriorityBadge priority={(task.priority ?? 'medium') as TaskPriority} /></td>
-                <td className={cn('px-3 py-2 text-xs font-semibold', overdue ? 'text-red-600' : 'text-slate-500')}>{due ? formatDueKey(due) : '—'}</td>
+                <td className={cn('whitespace-nowrap px-3 py-2 text-sm font-semibold', overdue ? 'text-red-600' : 'text-slate-500')}>{due ? formatDueKey(due) : '—'}</td>
                 <td className="px-3 py-2">
                   <span className="inline-flex items-center gap-2">
                     <OwnerAvatar task={task} />
-                    <span className="text-xs text-slate-600">{task.owner?.full_name ?? 'Unassigned'}</span>
+                    <span className="text-sm text-slate-600 whitespace-nowrap">{task.owner?.full_name ?? 'Unassigned'}</span>
                   </span>
                 </td>
                 <td className="px-3 py-2"><LabelChips task={task} labelsById={labelsById} /></td>
