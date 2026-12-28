@@ -5,9 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
+import { unreadItems } from '@/api/inbox';
 import { handleAlarmResponse } from '@/lib/alarms';
-import { configureNotifications } from '@/lib/notify';
+import { announceInbox, configureNotifications } from '@/lib/notify';
 import { useColors } from '@/lib/theme';
+import { getSyncStatus, subscribeToData } from '@/offline';
 import { registerBackgroundSync } from '@/offline/background';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { WorkspaceProvider } from '@/providers/workspace';
@@ -45,6 +47,14 @@ function RootNavigator() {
 
   useNotificationRouting(signedIn);
 
+  // A cheer, nudge or assignment that arrives while the app is open shows up at once.
+  useEffect(() => {
+    if (!userId) return;
+    return subscribeToData(() => {
+      if (getSyncStatus().ready) void announceInbox(userId, unreadItems());
+    });
+  }, [userId]);
+
   return (
     <Stack
       screenOptions={{
@@ -67,6 +77,7 @@ function RootNavigator() {
         <Stack.Screen name="team" options={{ title: 'Team pulse', headerBackTitle: 'Back' }} />
         <Stack.Screen name="cycle" options={{ title: 'Cycle', headerBackTitle: 'Back' }} />
         <Stack.Screen name="rhythms" options={{ title: 'Rhythms', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="friends" options={{ title: 'Friends', headerBackTitle: 'Back' }} />
         <Stack.Screen name="rhythm/edit" options={{ title: 'Rhythm', presentation: 'modal' }} />
         <Stack.Screen name="finances" options={{ title: 'Finances', headerBackTitle: 'Back' }} />
         <Stack.Screen name="alarm/edit" options={{ title: 'Alarm', presentation: 'modal' }} />

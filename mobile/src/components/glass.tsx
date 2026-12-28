@@ -61,6 +61,7 @@ const ICONS = {
   team: { ios: 'waveform.path.ecg', android: 'monitoring', web: 'monitoring' },
   cycle: { ios: 'arrow.triangle.2.circlepath', android: 'cycle', web: 'cycle' },
   rhythm: { ios: 'flame', android: 'local_fire_department', web: 'local_fire_department' },
+  friends: { ios: 'heart', android: 'handshake', web: 'handshake' },
   money: { ios: 'banknote', android: 'payments', web: 'payments' },
   people: { ios: 'person.2', android: 'group', web: 'group' },
   invite: { ios: 'envelope', android: 'mail', web: 'mail' },

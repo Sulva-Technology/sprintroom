@@ -5,7 +5,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { listNotifications, markAllNotificationsRead, markNotificationRead, type InboxItem } from '@/api/inbox';
 import { Button, Empty, ErrorBanner, Loading, Screen, Title } from '@/components/ui';
 import { WorkspaceGate } from '@/components/workspace-gate';
-import { notificationTitle, unreadCount } from '@/core/notifications';
+import { notificationTitle, notificationUrl, unreadCount } from '@/core/notifications';
 import { timeAgo } from '@/core/pulse';
 import { useData } from '@/lib/use-data';
 import { useNow } from '@/lib/use-now';
@@ -34,7 +34,8 @@ function Inbox() {
       const res = await markNotificationRead(item.id);
       if (!res.ok) setError(res.error);
     }
-    if (item.task_id) router.push({ pathname: '/task/[id]', params: { id: item.task_id } });
+    const url = notificationUrl(item);
+    if (url) router.push(url as never);
   };
 
   const readAll = async () => {

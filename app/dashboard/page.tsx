@@ -8,8 +8,10 @@ import { groupMyDay, dateKeyInTimeZone, type MyDayTask } from '@/lib/tasks/my-da
 import { MyDayList } from '@/components/home/my-day-list'
 import { QuickAddTask } from '@/components/home/quick-add-task'
 import { HabitsToday } from '@/components/home/habits-today'
+import { FriendsStrip } from '@/components/friends/friends-strip'
 import { Quote } from '@/components/common/quote'
 import { getHabitLogs, getRhythms } from '@/app/actions/rhythm'
+import { getFriends } from '@/app/actions/friends'
 import { habitsFrom } from '@/lib/weekly-rhythm'
 import { dayMoment } from '@/lib/habits'
 import { StartFocusButton } from '@/components/dashboard/start-focus-button'
@@ -36,7 +38,7 @@ export default async function HomePage() {
         .or(`owner_id.eq.${user.id},and(owner_id.is.null,created_by.eq.${user.id})`)
     : Promise.resolve({ data: [] })
 
-  const [tasksRes, focusRes, invitesRes, canEdit, rhythms, habitLogs] = await Promise.all([
+  const [tasksRes, focusRes, invitesRes, canEdit, rhythms, habitLogs, { friends }] = await Promise.all([
     tasksQuery,
     supabase
       .from('focus_sessions')
@@ -48,6 +50,7 @@ export default async function HomePage() {
     workspaceId ? canEditWorkspace(workspaceId) : Promise.resolve(false),
     getRhythms(),
     getHabitLogs(todayKey),
+    getFriends(),
   ])
 
   const tasks: MyDayTask[] = (tasksRes.data ?? []).map((t: any) => ({
@@ -110,6 +113,8 @@ export default async function HomePage() {
           <span className="block text-muted-foreground">Pick something that takes two minutes. It shows up here every day you plan it.</span>
         </Link>
       )}
+
+      <FriendsStrip friends={friends} />
 
       {overdue.length > 0 && <MyDayList title="Overdue" tasks={overdue} empty="" tone="warning" />}
       <MyDayList title="Today" tasks={today} empty="Nothing planned for today. Add a task above or pull one from a project." />

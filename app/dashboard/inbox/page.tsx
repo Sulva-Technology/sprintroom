@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { describeNotification } from '@/lib/notifications'
+import { describeNotification, notificationHref } from '@/lib/notifications'
 import { InboxList, type InboxItem } from '@/components/inbox/inbox-list'
 
 export default async function InboxPage() {
@@ -30,7 +30,7 @@ export default async function InboxPage() {
         taskTitle: task?.title ?? null,
         body: r.body,
       }),
-      href: task?.project_id ? `/dashboard/projects/${task.project_id}` : '/dashboard',
+      href: notificationHref(r.type, task?.project_id),
       unread: !r.read_at,
       createdAt: r.created_at,
     }

@@ -9,6 +9,7 @@ import {
   MailPlus,
   Menu,
   Target,
+  HeartHandshake,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -25,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard/cycle', label: 'Cycle', icon: Target, mobile: true },
   { href: '/dashboard/team', label: 'Team', icon: Users, mobile: true },
   { href: '/dashboard/rhythms', label: 'Rhythms', icon: Repeat2, mobile: false },
+  { href: '/dashboard/friends', label: 'Friends', icon: HeartHandshake, mobile: false },
   { href: '/dashboard/focus', label: 'Focus', icon: Timer, mobile: false },
   { href: '/dashboard/finances', label: 'Finances', icon: Wallet, mobile: false },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings, mobile: false },

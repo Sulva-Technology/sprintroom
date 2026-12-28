@@ -22,12 +22,17 @@ Alarms and timers belong to the phone and never need a connection.
 | **Focus** | Start a 15/25/45/60-minute session on a task or as instant focus; pause, resume, log distractions, and log progress at the end. A nudge comes one minute before the end and an alarm rings at the end, even when the phone is locked. The same tab holds **Alarms** (one-time or repeating, snooze, or for a task) and **Timers** (several at once). |
 | **Inbox** | Assignments, comments and blockers, live, with an unread badge on the tab. Tapping one opens the task. Optional push to the phone. |
 | **Projects** | Every project with open/done counts; create, edit and delete; tasks by status. |
-| **More** | Team pulse, Cycle, Rhythms, Finances, Members, Invites, your account, workspace switching, inbox push, sign out. |
+| **More** | Friends, Team pulse, Cycle, Rhythms, Finances, Members, Invites, your account, workspace switching, inbox push, sign out. |
 
 Opened from More:
 
 - **Team pulse**: who is focusing now, blockers, overdue, tasks gone quiet for 24h, recent activity.
 - **Cycle**: start a 1 or 2-week cycle, progress, past cycles.
+- **Friends**: pair up with a one-time code and see only the habits a friend
+  chose to share. Cheer, nudge and promises work offline and go out later. A
+  friend's words show as a phone notification after a sync, with or without push
+  set up. Needs `20261228090000_friends.sql`; until that has run, everything else
+  still syncs.
 - **Rhythms**: weekly habits, ticked on My Day, with streaks and a four-week
   chain. Reminders ring as real alarms, with the app closed. Renaming a habit
   keeps its history.

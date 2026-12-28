@@ -5,12 +5,14 @@ import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { focusWarningAt } from '@/core/focus';
+import { notificationTitle, notificationUrl, toAnnounce, type InboxNotification } from '@/core/notifications';
 import { explainOnlineError } from '@/core/online';
 import { db } from '@/lib/supabase';
 
 const FOCUS_CHANNEL = 'focus';
 const DEFAULT_CHANNEL = 'default';
 const FOCUS_WARNING_KEY = 'sprintroom.focusWarningId';
+const ANNOUNCED_KEY = 'sprintroom.announcedInbox';
 const PUSH_TOKEN_KEY = 'sprintroom.expoPushToken';
 
 let configured = false;
@@ -36,7 +38,7 @@ export async function configureNotifications() {
     });
     await Notifications.setNotificationChannelAsync(DEFAULT_CHANNEL, {
       name: 'Inbox',
-      description: 'Assignments, comments and blockers from your team',
+      description: 'Assignments, comments and blockers from your team, cheers and nudges from friends',
       importance: AndroidImportance.DEFAULT,
     });
   }
@@ -119,4 +121,29 @@ export async function unregisterPush() {
 
 export function isPushRegistered(): boolean {
   return Boolean(localStorage.getItem(PUSH_TOKEN_KEY));
+}
+
+/**
+ * Show inbox items that have just reached this phone. Needs no push service:
+ * it runs when a sync brings something new, with the app open or closed. Quiet
+ * when real push is on, which would say it twice.
+ */
+export async function announceInbox(userId: string, items: (InboxNotification & { actor_name: string | null })[]) {
+  if (Platform.OS === 'web') return;
+  // Per account: someone else signing in here starts from their own newest item.
+  const [who, since] = (localStorage.getItem(ANNOUNCED_KEY) ?? '').split('|');
+  const next = toAnnounce(items, who === userId && since ? since : null, Date.now());
+  const marker = `${userId}|${next.since}`;
+  if (localStorage.getItem(ANNOUNCED_KEY) === marker) return;
+  // Before any await, so two syncs in a row can't both announce it.
+  localStorage.setItem(ANNOUNCED_KEY, marker);
+  if (isPushRegistered() || next.announce.length === 0) return;
+  if (!(await Notifications.getPermissionsAsync()).granted) return;
+  await configureNotifications();
+  for (const n of next.announce) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: notificationTitle(n.type, n.actor_name), body: n.body ?? '', sound: true, data: { url: notificationUrl(n) ?? '/inbox' } },
+      trigger: { channelId: DEFAULT_CHANNEL },
+    });
+  }
 }

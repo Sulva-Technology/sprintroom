@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { addDaysToKey, deadlineShortcuts } from '../dates';
 import { computeFocusTimer, focusWarningAt, pausedSecondsToBank } from '../focus';
-import { notificationTitle, unreadCount } from '../notifications';
+import { notificationTitle, notificationUrl, toAnnounce, unreadCount } from '../notifications';
 import { computeTeamPulse, describeActivity, initials, timeAgo } from '../pulse';
 import {
   currentCycle,
@@ -230,6 +230,29 @@ describe('inbox copy', () => {
     expect(notificationTitle('assigned', 'Ada')).toBe('Ada assigned you a task');
     expect(notificationTitle('blocked', null)).toBe('Someone marked a task blocked');
     expect(unreadCount([{ read_at: null }, { read_at: 'x' }])).toBe(1);
+  });
+
+  it('opens the right screen', () => {
+    expect(notificationUrl({ type: 'nudge', task_id: null })).toBe('/friends');
+    expect(notificationUrl({ type: 'comment', task_id: 't' })).toBe('/task/t');
+    expect(notificationUrl({ type: 'comment', task_id: null })).toBeNull();
+  });
+
+  it('rings for what is new, once, and never for old news', () => {
+    const now = Date.parse('2026-12-28T12:00:00Z');
+    const item = (created_at: string, read_at: string | null = null) => ({ created_at, read_at });
+    const old = item('2026-12-28T09:00:00Z');
+    // First run on this phone: a full inbox must not all ring at once.
+    const first = toAnnounce([old], null, now);
+    expect(first).toEqual({ announce: [], since: '2026-12-28T09:00:00.000Z' });
+    const fresh = item('2026-12-28T11:59:00+00:00');
+    const second = toAnnounce([fresh, old], first.since, now);
+    expect(second.announce).toEqual([fresh]);
+    expect(toAnnounce([fresh, old], second.since, now)).toEqual({ announce: [], since: second.since });
+    // Read on the web already, or from days ago when the phone was off.
+    expect(toAnnounce([item('2026-12-28T11:59:00Z', 'x'), item('2026-12-26T11:59:00Z')], '2026-12-25T00:00:00Z', now).announce).toEqual([]);
+    // An empty inbox still marks a start, so the first cheer ever rings.
+    expect(toAnnounce([fresh], toAnnounce([], null, now).since, now).announce).toEqual([fresh]);
   });
 });
 

@@ -31,6 +31,9 @@ export type SyncOutcome = { ok: true } | { ok: false; error: RemoteError };
 /** Give up on one change after this many server errors, so it can't block the rest forever. */
 const MAX_FAULTS = 6;
 
+/** PostgREST's and Postgres's words for a table that isn't there. */
+const NO_SUCH_TABLE = new Set(['PGRST205', '42P01']);
+
 const DENIED = "You don't have permission to change this.";
 const GONE = 'It was deleted by someone else.';
 
@@ -156,7 +159,12 @@ export class SyncEngine {
 
   private async pull(wanted: Set<string> | 'all'): Promise<SyncOutcome> {
     const specs = SYNCED_TABLES.filter((t) => wanted === 'all' || wanted.has(t.name));
-    const results = await Promise.all(specs.map((t) => this.remote.fetchAll(t)));
+    const results = await Promise.all(
+      specs.map(async (t): Promise<RemoteResult<Row[]>> => {
+        const res = await this.remote.fetchAll(t);
+        return t.optional && NO_SUCH_TABLE.has(res.error?.code ?? '') ? { data: [] } : res;
+      }),
+    );
     if (this.stopped) return { ok: true };
     const failed = results.find((r) => r.error)?.error;
     // All or nothing, so screens never mix old and new tables.

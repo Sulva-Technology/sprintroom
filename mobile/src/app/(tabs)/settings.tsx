@@ -66,6 +66,7 @@ export default function Settings() {
       <Title subtitle={profile?.email ?? undefined}>{profile?.full_name || 'Your account'}</Title>
 
       <Row icon="alarm" title="Alarms" detail="Wake up, be on time" onPress={() => router.push({ pathname: '/focus', params: { view: 'alarms' } })} />
+      <Row icon="friends" title="Friends" detail="Keep each other accountable" onPress={() => router.push('/friends')} />
       {activeWorkspaceId ? (
         <>
           <Row icon="team" title="Team pulse" detail="Who is focusing, blocked or overdue" onPress={() => router.push('/team')} />

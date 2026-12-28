@@ -13,7 +13,7 @@ import { remote } from './remote';
 import { Replica, type Issue } from './replica';
 import { eraseStorage, openStorage } from './storage';
 import { SyncEngine, type SyncOutcome } from './sync';
-import { LIVE_TABLES } from './tables';
+import { FRIEND_TABLES, LIVE_TABLES } from './tables';
 
 export type SyncStatus = {
   online: boolean;
@@ -131,6 +131,7 @@ export function startOffline(userId: string) {
   for (const table of LIVE_TABLES) {
     channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
       moved.add(table);
+      if (table === 'notifications') for (const t of FRIEND_TABLES) moved.add(t);
       clearTimeout(liveTimer);
       liveTimer = setTimeout(() => {
         const tables = Array.from(moved);

@@ -35,9 +35,21 @@ export function notificationTitle(type: string, actorName: string | null | undef
       return `${who} commented on your task`;
     case "blocked":
       return `${who} marked a task blocked`;
+    case "cheer":
+      return `${who} cheered you on`;
+    case "nudge":
+      return `${who} nudged you`;
+    case "friend_joined":
+      return `${who} is now your accountability friend`;
     default:
       return `${who} updated a task`;
   }
+}
+
+/** Same places as the app's inbox (mobile/src/core/notifications.ts). */
+function url(n: PendingNotification): string {
+  if (["cheer", "nudge", "friend_joined"].includes(n.type)) return "/friends";
+  return n.task_id ? `/task/${n.task_id}` : "/inbox";
 }
 
 /**
@@ -72,7 +84,7 @@ export function buildMessages(
         body,
         sound: "default",
         channelId: "default",
-        data: { url: n.task_id ? `/task/${n.task_id}` : "/inbox", notificationId: n.id },
+        data: { url: url(n), notificationId: n.id },
       });
     }
   }

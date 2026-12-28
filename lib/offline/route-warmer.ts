@@ -16,6 +16,7 @@ export const CORE_APP_ROUTES = [
   '/dashboard/focus',
   '/dashboard/team',
   '/dashboard/rhythms',
+  '/dashboard/friends',
   '/dashboard/settings',
   '/dashboard/finances',
   '/dashboard/invites',

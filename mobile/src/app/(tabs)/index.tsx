@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 're
 
 import { listHabits } from '@/api/rhythms';
 import { listWorkspaceTasks, quickAddTask, type TaskWithProject } from '@/api/tasks';
+import { FriendsStrip } from '@/components/friends';
 import { FirstHabit, HabitsToday } from '@/components/habits';
 import { Quote } from '@/components/quote';
 import { TaskRow } from '@/components/task-row';
@@ -144,6 +145,8 @@ function MyDay() {
           <HabitsToday habits={habits} todayKey={habitDay} link />
         )
       ) : null}
+
+      {view === 'mine' ? <FriendsStrip /> : null}
 
       <ErrorBanner message={error} />
       {loading && !data ? <Loading /> : null}

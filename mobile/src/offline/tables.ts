@@ -5,6 +5,8 @@ export type TableSpec = {
   name: string;
   /** Keep only recent rows: these tables grow forever and old rows are never shown. */
   recent?: { column: string; days: number };
+  /** Added by a later database update: until that has run, the phone treats it as empty instead of failing to sync. */
+  optional?: boolean;
 };
 
 export const SYNCED_TABLES: TableSpec[] = [
@@ -24,7 +26,16 @@ export const SYNCED_TABLES: TableSpec[] = [
   { name: 'weekly_rhythm_logs', recent: { column: 'completed_at', days: HISTORY_DAYS + 1 } },
   { name: 'task_reminders' },
   { name: 'financial_entries' },
+  { name: 'friendships', optional: true },
+  { name: 'friend_promises', optional: true },
+  { name: 'friend_notes', recent: { column: 'created_at', days: 7 }, optional: true },
+  // Read-only views: just what friends chose to share.
+  { name: 'friend_habits', optional: true },
+  { name: 'friend_habit_logs', recent: { column: 'completed_at', days: HISTORY_DAYS + 1 }, optional: true },
 ];
+
+/** Everything about friends. A friend's cheer, nudge or arrival shows up as a notification, so these refresh with it. */
+export const FRIEND_TABLES = SYNCED_TABLES.filter((t) => t.name.startsWith('friend')).map((t) => t.name);
 
 /** In the supabase_realtime publication, so changes arrive live. The rest refresh with every full sync. */
 export const LIVE_TABLES = [
@@ -39,7 +50,7 @@ export const LIVE_TABLES = [
   'notifications',
 ];
 
-export const HAS_UPDATED_AT = new Set(['tasks', 'projects', 'weekly_rhythm_templates', 'profiles']);
+export const HAS_UPDATED_AT = new Set(['tasks', 'projects', 'weekly_rhythm_templates', 'profiles', 'friend_promises']);
 
 /** ON DELETE CASCADE foreign keys between synced tables: child table → column → parent table. */
 export const CASCADES: Record<string, Record<string, string>> = {
@@ -62,4 +73,6 @@ export const OPTIONAL_REFS = new Set(['tasks.cycle_id', 'focus_sessions.project_
 export const NATURAL_KEYS: Record<string, string[]> = {
   cycles: ['workspace_id', 'starts_on'],
   weekly_rhythm_logs: ['user_id', 'rhythm_task_id', 'completed_at'],
+  friend_notes: ['from_id', 'to_id', 'kind', 'note_date'],
+  friend_promises: ['user_id'],
 };

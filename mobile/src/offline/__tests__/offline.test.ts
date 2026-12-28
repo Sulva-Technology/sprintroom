@@ -21,6 +21,8 @@ class FakeServer implements Remote {
   dropNextReply = false;
   refuse: (table: string, kind: string, values: Record<string, unknown>) => RemoteError | 'hidden' | null = () => null;
   beforeFetch: (() => void) | null = null;
+  /** Tables a later migration adds and this server doesn't have. */
+  missing = new Set<string>();
 
   t(name: string) {
     return (this.tables[name] ??= new Map());
@@ -34,6 +36,7 @@ class FakeServer implements Remote {
   async fetchAll({ name }: { name: string }): Promise<RemoteResult<Row[]>> {
     const e = this.gate();
     if (e) return { error: e };
+    if (this.missing.has(name)) return { error: { kind: 'rejected', code: 'PGRST205', message: `Could not find the table 'public.${name}'` } };
     const data = Array.from(this.t(name).values()).map((r) => ({ ...r }));
     if (name === 'tasks') this.beforeFetch?.();
     return { data };
@@ -271,4 +274,16 @@ describe('the same thing done in two places', () => {
     expect(server.t('focus_sessions').get('f1')?.status).toBe('active');
     expect(server.t('focus_sessions').get('web')?.status).toBe('abandoned');
   });
+});
+
+it('keeps syncing everything else on a server without the friends update', async () => {
+  for (const t of ['friendships', 'friend_promises', 'friend_notes', 'friend_habits', 'friend_habit_logs']) server.missing.add(t);
+  server.seed('tasks', { id: 't2', title: 'Two', status: 'today', project_id: 'p1' });
+  expect(await engine.sync()).toEqual({ ok: true });
+  expect(titles()).toEqual(['One', 'Two']);
+  expect(replica.all('friendships')).toEqual([]);
+  // A table that has always existed going missing is a real fault, not an empty list.
+  server.missing.add('tasks');
+  expect((await engine.sync()).ok).toBe(false);
+  expect(titles()).toEqual(['One', 'Two']);
 });

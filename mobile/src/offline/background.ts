@@ -7,6 +7,8 @@ import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
+import { unreadItems } from '@/api/inbox';
+import { announceInbox } from '@/lib/notify';
 import { storedUser } from '@/lib/supabase';
 
 import { startOffline, syncNow } from './index';
@@ -19,11 +21,12 @@ if (Platform.OS !== 'web') {
     if (!user) return BackgroundTask.BackgroundTaskResult.Success;
     startOffline(user.id);
     const { ok } = await syncNow();
+    if (ok) await announceInbox(user.id, unreadItems()).catch(() => undefined);
     return ok ? BackgroundTask.BackgroundTaskResult.Success : BackgroundTask.BackgroundTaskResult.Failed;
   });
 }
 
 export async function registerBackgroundSync() {
   if (Platform.OS === 'web') return;
-  await BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 60 }).catch(() => undefined);
+  await BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 30 }).catch(() => undefined);
 }

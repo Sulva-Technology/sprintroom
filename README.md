@@ -8,6 +8,7 @@ SprintRoom is a focused execution platform designed to help teams and individual
 
 ## Features
 - **Weekly Rhythms**: Plan and reflect on your week.
+- **Friends**: Share chosen habits with a friend, cheer, nudge and keep a promise.
 - **Focus Sessions**: Timed pomodoro sessions to get deep work done.
 - **Task Management**: Simple task tracking with blockers and due dates.
 - **Real-Time Collaboration**: Pulse updates from your team.
