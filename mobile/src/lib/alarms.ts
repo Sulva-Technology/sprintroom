@@ -65,7 +65,7 @@ async function setFallback(items: AlarmItem[]) {
       content: {
         title: item.title,
         body: item.body,
-        sound: 'sprint_alarm.wav',
+        sound: `${item.sound ?? 'sprint_alarm'}.wav`,
         interruptionLevel: 'timeSensitive',
         categoryIdentifier: item.snoozeMinutes ? FALLBACK_CATEGORY : undefined,
         data: { url: item.url.replace('sprintroom:/', ''), alarm: item },

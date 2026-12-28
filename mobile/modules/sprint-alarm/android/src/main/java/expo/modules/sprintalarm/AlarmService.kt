@@ -61,7 +61,7 @@ class AlarmService : Service() {
       startForeground(AlarmNotifications.RINGING_ID, notification)
     }
     holdAwake(this)
-    startSound()
+    startSound(item.sound)
     if (item.vibrate) startVibration()
     handler.postDelayed(giveUp, RING_FOR_MS)
     changed()
@@ -101,7 +101,7 @@ class AlarmService : Service() {
     AlarmScheduler.onChange?.invoke()
   }
 
-  private fun startSound() {
+  private fun startSound(name: String) {
     val audio = getSystemService(AudioManager::class.java)
     val attributes = AudioAttributes.Builder()
       .setUsage(AudioAttributes.USAGE_ALARM)
@@ -114,12 +114,12 @@ class AlarmService : Service() {
     // Someone on a call has the phone to their ear.
     val inCall = audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
     val volume = if (inCall) 0.125f else 1f
-    val bundled = resources.getIdentifier("sprint_alarm", "raw", packageName)
     val sounds = listOfNotNull(
+      bundled(name),
       RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM),
       RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
       // The phone's own sounds can be unreadable before the first unlock; this one never is.
-      if (bundled != 0) Uri.parse("android.resource://$packageName/$bundled") else null,
+      bundled("sprint_alarm"),
     )
     for (sound in sounds) {
       val candidate = MediaPlayer()
@@ -137,6 +137,11 @@ class AlarmService : Service() {
         candidate.release()
       }
     }
+  }
+
+  private fun bundled(name: String): Uri? {
+    val id = if (name.isBlank()) 0 else resources.getIdentifier(name, "raw", packageName)
+    return if (id == 0) null else Uri.parse("android.resource://$packageName/$id")
   }
 
   @Suppress("DEPRECATION")

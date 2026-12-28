@@ -48,6 +48,11 @@ class AlarmItemTest {
     assertEquals(time(newYork, 2027, 3, 14, 7, 0), alarm.nextTrigger(now, newYork))
   }
 
+  @Test fun `an alarm's own sound is kept when it is snoozed, and is optional`() {
+    assertEquals("focus_done", item("""{"id":"a","sound":"focus_done","at":1}""").snoozedUntil(5000).sound)
+    assertEquals("", item("""{"id":"a","at":1}""").sound)
+  }
+
   @Test fun `snoozing a snooze keeps one entry and still belongs to the same alarm`() {
     val alarm = item("""{"id":"a","title":"Up","snoozeMinutes":9,"weekly":{"hour":7,"minute":0,"days":[1]}}""")
     val again = alarm.snoozedUntil(5000).snoozedUntil(9000)

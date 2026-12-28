@@ -69,6 +69,14 @@ const ICONS = {
   next: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   add: { ios: 'plus', android: 'add', web: 'add' },
+  rain: { ios: 'cloud.rain', android: 'rainy', web: 'rainy' },
+  ocean: { ios: 'water.waves', android: 'waves', web: 'waves' },
+  stream: { ios: 'drop', android: 'water_drop', web: 'water_drop' },
+  forest: { ios: 'tree', android: 'forest', web: 'forest' },
+  fire: { ios: 'flame', android: 'fireplace', web: 'fireplace' },
+  clock: { ios: 'clock', android: 'schedule', web: 'schedule' },
+  brown: { ios: 'waveform', android: 'graphic_eq', web: 'graphic_eq' },
+  off: { ios: 'speaker.slash', android: 'volume_off', web: 'volume_off' },
 } satisfies Record<string, ComponentProps<typeof SymbolView>['name']>;
 
 export type IconName = keyof typeof ICONS;

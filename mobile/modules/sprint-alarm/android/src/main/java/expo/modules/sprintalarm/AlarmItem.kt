@@ -16,6 +16,8 @@ internal class AlarmItem(val group: String, val json: JSONObject) {
   val body: String = json.optString("body")
   val url: String = json.optString("url")
   val vibrate: Boolean = json.optBoolean("vibrate", true)
+  /** One of the app's own sounds. Blank: the phone's alarm sound. */
+  val sound: String = json.optString("sound")
   val snoozeMinutes: Int = json.optInt("snoozeMinutes", 0)
   val repeats: Boolean = json.has("weekly")
 

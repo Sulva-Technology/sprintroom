@@ -15,6 +15,8 @@ export type AlarmItem = {
   url: string;
   vibrate: boolean;
   snoozeMinutes: number;
+  /** One of the app's own sounds, without `.wav`. Left out: the phone's alarm sound. */
+  sound?: string;
   /** An instant, for things measured in elapsed time. */
   at?: number;
   /** A wall-clock moment, `2026-12-25T07:00`, that follows the phone's time zone. */

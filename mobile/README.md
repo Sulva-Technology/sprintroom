@@ -86,7 +86,9 @@ engine in `src/offline/`, and the offline writes in `src/api/`.
 On every push that touches `mobile/`, `.github/workflows/mobile-ios.yml` builds the
 real iPhone app and `mobile.yml` the Android one, then rings alarms on an emulator:
 asleep in Doze, snoozed, and after a restart with the phone still locked
-(`scripts/alarm-restart-test.sh`).
+(`scripts/alarm-restart-test.sh`). It also checks that focus sound plays in the
+background and gives way to the alarm (`scripts/focus-sound-test.sh`), and
+photographs the main screens in light and dark (`scripts/screenshots.sh`).
 
 ## Ship to the stores
 

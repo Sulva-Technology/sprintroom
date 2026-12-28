@@ -19,6 +19,8 @@ struct AlarmItem: Codable, Equatable {
   var id: String
   var title: String
   var snoozeMinutes: Int?
+  /// One of the app's own sounds, without `.wav`. Nil: the phone's alarm sound.
+  var sound: String?
   var at: Double?
   var local: String?
   var weekly: Weekly?
@@ -132,7 +134,7 @@ actor AlarmBook {
         tintColor: Color(red: 0.039, green: 0.373, blue: 0.329)
       ),
       secondaryIntent: snoozes ? SnoozeAlarmIntent(item: item, ringing: uuid) : nil,
-      sound: .default
+      sound: item.sound.map { .named("\($0).wav") } ?? .default
     )
     _ = try await AlarmManager.shared.schedule(id: uuid, configuration: configuration)
     entries.append(Entry(group: group, item: item, uuid: uuid))

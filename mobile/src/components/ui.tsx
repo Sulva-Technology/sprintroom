@@ -166,10 +166,12 @@ export function Chip({
   onPress,
   color,
   background,
+  icon,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
+  icon?: IconName;
   color?: string;
   background?: string;
 }) {
@@ -187,6 +189,7 @@ export function Chip({
         styles.chipTap,
         { backgroundColor: selected ? c.ink : background ?? c.chip, borderColor: selected ? c.ink : c.border, opacity: pressed ? 0.75 : 1 },
       ]}>
+      {icon ? <Icon name={icon} size={18} color={fg} /> : null}
       {content}
     </Pressable>
   );
@@ -349,7 +352,7 @@ export const styles = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 22 },
   button: { minHeight: 52, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600' },
-  chip: { paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, minHeight: 32, justifyContent: 'center' },
+  chip: { paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   /** Big enough for a thumb. */
   chipTap: { paddingHorizontal: space.lg, minHeight: 44, borderWidth: 1 },
   chipText: { fontSize: 14, fontWeight: '600' },

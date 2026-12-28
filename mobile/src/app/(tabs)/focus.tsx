@@ -15,6 +15,7 @@ import {
 import { listWorkspaceTasks } from '@/api/tasks';
 import { AlarmsPanel } from '@/components/alarms-panel';
 import { Quote } from '@/components/quote';
+import { SoundPicker } from '@/components/sound-picker';
 import { TimersPanel } from '@/components/timers-panel';
 import { Body, Button, Card, Chip, ChipRow, Empty, ErrorBanner, Field, Loading, Screen, SectionHeader, Title, Toggle } from '@/components/ui';
 import { WorkspaceGate } from '@/components/workspace-gate';
@@ -22,6 +23,7 @@ import { computeFocusTimer, FOCUS_DURATIONS, isShortSession, KEEP_GOING_MINUTES,
 import { isMyTask } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
 import { ensureAlarmAccess } from '@/lib/alarms';
+import { startFocusSound } from '@/lib/focus-sound';
 import { useData } from '@/lib/use-data';
 import { useNow } from '@/lib/use-now';
 import { glass, radius, space, useColors } from '@/lib/theme';
@@ -191,6 +193,7 @@ function RunningSession({ header }: { header: ReactNode }) {
           <Button label="Finish early" variant="secondary" onPress={() => setFinishing(true)} style={styles.flex} />
         </View>
       )}
+      {timer.isComplete ? null : <SoundPicker sessionId={s.id} />}
       <Button label="Cancel session" variant="ghost" onPress={cancel} loading={busy === 'cancel'} style={{ marginTop: space.sm }} />
       <Body muted style={styles.hint}>
         {isShort
@@ -243,6 +246,7 @@ function StartSession({ header }: { header: ReactNode }) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (params.taskId) router.setParams({ taskId: undefined });
     setTaskId(undefined);
+    startFocusSound(res.data.id);
     setSession(res.data);
   };
 
@@ -275,6 +279,8 @@ function StartSession({ header }: { header: ReactNode }) {
           <Chip key={d} label={`${d} min`} selected={duration === d} onPress={() => setDuration(d)} />
         ))}
       </ChipRow>
+
+      <SoundPicker sessionId={null} />
 
       <SectionHeader>Working on</SectionHeader>
       <Pressable

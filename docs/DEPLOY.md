@@ -141,6 +141,8 @@ content, declare:
 - **Full-screen intent** (`USE_FULL_SCREEN_INTENT`): core function is an alarm.
 - **Foreground service, system exempted**: plays the alarm the user set until
   they stop it. Google may ask for a short video of an alarm ringing.
+- **Foreground service, media playback**: keeps the background sound the user
+  picked going during a focus session with the screen locked.
 
 Apple needs no form. The permission text is `NSAlarmKitUsageDescription` in
 `mobile/app.json`.

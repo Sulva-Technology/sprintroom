@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens the real app signed in, in light and dark, and photographs it. Fails if
-# the app closes itself. Needs an emulator that allows `adb root` with the app installed.
+# the app closes itself. Leaves the app signed in to sample data. Needs an emulator that allows `adb root` with the app installed.
 set -euo pipefail
 PKG=com.sulvatech.sprintroom
 cd "$(dirname "$0")/.."
@@ -36,5 +36,4 @@ for mode in light dark; do
   shot $mode-task task/new
 done
 adb shell cmd uimode night no
-adb shell pm clear $PKG > /dev/null
 echo "Photographed every screen."
