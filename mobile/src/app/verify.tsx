@@ -23,7 +23,7 @@ export default function Verify() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen edges={[]}>
+      <Screen>
         <Body style={{ marginBottom: space.lg }}>We sent a code to {email}. Enter it here to finish.</Body>
         <ErrorBanner message={error} />
         <Field

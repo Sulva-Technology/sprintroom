@@ -33,7 +33,7 @@ export default function ProjectScreen() {
 
   if (!data) {
     return error ? (
-      <Screen edges={[]}>
+      <Screen>
         <ErrorBanner message={error} />
       </Screen>
     ) : (
@@ -48,7 +48,7 @@ export default function ProjectScreen() {
   const shown = tasks.filter((t) => (filter === 'open' ? t.status !== 'done' : t.status === filter));
 
   return (
-    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
       <Stack.Screen options={{ title: project.name }} />
       <ErrorBanner message={error} />
       {project.description ? <Body muted style={{ marginBottom: space.md }}>{project.description}</Body> : null}

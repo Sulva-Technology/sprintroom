@@ -108,7 +108,7 @@ function Finances() {
     }
   );
 
-  if (!data) return error ? <Screen edges={[]}><ErrorBanner message={error} /></Screen> : <Loading />;
+  if (!data) return error ? <Screen><ErrorBanner message={error} /></Screen> : <Screen scroll={false}><Loading /></Screen>;
   const totals = summarizeEntries(data.entries);
 
   const remove = async (e: FinanceEntry) => {
@@ -117,7 +117,7 @@ function Finances() {
   };
 
   return (
-    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
       <ErrorBanner message={error ?? deleteError} />
       <Card>
         <Body muted>{admin ? 'Balance' : 'Balance of your entries'}</Body>

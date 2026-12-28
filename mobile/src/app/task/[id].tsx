@@ -68,7 +68,7 @@ export default function TaskDetail() {
   if (loading && !task) return <Loading />;
   if (!task) {
     return (
-      <Screen edges={[]}>
+      <Screen>
         <ErrorBanner message={loadError ?? 'Task not found'} />
       </Screen>
     );
@@ -157,7 +157,7 @@ export default function TaskDetail() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: task.project_name ?? 'Task' }} />
-      <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+      <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
         <ErrorBanner message={error} />
 
         {editable ? (

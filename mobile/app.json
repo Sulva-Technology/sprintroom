@@ -2,7 +2,7 @@
   "expo": {
     "name": "SprintRoom",
     "slug": "sprintroom",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sprintroom",
@@ -20,8 +20,9 @@
     },
     "android": {
       "package": "com.sulvatech.sprintroom",
+      "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#2563EB",
+        "backgroundColor": "#0B0C12",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -45,16 +46,20 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#2563EB",
+          "backgroundColor": "#F6F5F3",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 96
+          "imageWidth": 96,
+          "dark": {
+            "backgroundColor": "#08090D",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       "expo-sqlite",
       [
         "expo-notifications",
         {
-          "color": "#2563EB",
+          "color": "#0A5F54",
           "defaultChannel": "default",
           "sounds": [
             "./assets/sounds/sprint_alarm.wav"

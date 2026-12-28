@@ -26,6 +26,7 @@ function Projects() {
       {data?.map((p) => (
         <Row
           key={p.id}
+          icon="projects"
           title={p.name}
           detail={p.open + p.done === 0 ? 'No tasks yet' : `${p.open} open · ${p.done} done`}
           onPress={() => router.push({ pathname: '/project/[id]', params: { id: p.id } })}

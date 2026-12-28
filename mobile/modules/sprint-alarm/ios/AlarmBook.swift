@@ -129,7 +129,7 @@ actor AlarmBook {
       attributes: AlarmAttributes(
         presentation: AlarmPresentation(alert: alert),
         metadata: SprintAlarmMetadata(),
-        tintColor: Color(red: 0.145, green: 0.388, blue: 0.922)
+        tintColor: Color(red: 0.039, green: 0.373, blue: 0.329)
       ),
       secondaryIntent: snoozes ? SnoozeAlarmIntent(item: item, ringing: uuid) : nil,
       sound: .default

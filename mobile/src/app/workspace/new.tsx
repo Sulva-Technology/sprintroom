@@ -22,7 +22,7 @@ export default function NewWorkspace() {
   };
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <ErrorBanner message={error} />
       <Field label="Workspace name" value={name} onChangeText={setName} autoFocus maxLength={100} placeholder="Your company or team" />
       <Button label="Create workspace" onPress={save} loading={busy !== null} disabled={!name.trim()} />

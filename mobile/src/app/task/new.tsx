@@ -55,7 +55,7 @@ export default function NewTask() {
 
   if (!canEdit(activeWorkspace?.role)) {
     return (
-      <Screen edges={[]}>
+      <Screen>
         <Empty title="View-only workspace" body="Viewers can't create tasks here." />
       </Screen>
     );
@@ -63,7 +63,7 @@ export default function NewTask() {
   if (projects === null) return <Loading />;
   if (projects.length === 0) {
     return (
-      <Screen edges={[]}>
+      <Screen>
         <ErrorBanner message={error} />
         <Empty title="No projects yet" body="Tasks live in projects. Create the first one." />
         <Button label="New project" onPress={() => router.replace('/project/edit')} />
@@ -92,7 +92,7 @@ export default function NewTask() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen edges={['bottom']}>
+      <Screen>
         <ErrorBanner message={error} />
         <Field label="Title" value={title} onChangeText={setTitle} autoFocus maxLength={200} placeholder="What needs doing?" />
         <Field label="Notes" value={description} onChangeText={setDescription} multiline />

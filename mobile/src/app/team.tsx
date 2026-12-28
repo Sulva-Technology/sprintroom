@@ -11,12 +11,12 @@ import { computeTeamPulse, describeActivity, initials, timeAgo } from '@/core/pu
 import { dateKeyInTimeZone, deviceTimeZone } from '@/core/tasks';
 import { useData } from '@/lib/use-data';
 import { useNow } from '@/lib/use-now';
-import { radius, space, useColors, type Palette } from '@/lib/theme';
+import { glass, radius, space, type Palette, useColors } from '@/lib/theme';
 import { useWorkspace } from '@/providers/workspace';
 
 function Stat({ label, value, tone, c }: { label: string; value: number; tone?: string; c: Palette }) {
   return (
-    <View style={[styles.stat, { backgroundColor: c.card, borderColor: c.border }]} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View style={[styles.stat, glass(c)]} accessible accessibilityLabel={`${label}: ${value}`}>
       <Text style={[styles.statValue, { color: tone ?? c.text }]}>{value}</Text>
       <Text style={[styles.statLabel, { color: c.textMuted }]}>{label}</Text>
     </View>
@@ -48,7 +48,7 @@ function Team() {
   const openTask = (id: string) => router.push({ pathname: '/task/[id]', params: { id } });
 
   return (
-    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
       <Title>{activeWorkspace?.name}</Title>
       <ErrorBanner message={error} />
       {loading && !data ? <Loading /> : null}
@@ -89,7 +89,7 @@ function Team() {
             pulse.activeNow.map((s) => {
               const name = names.get(s.user_id) ?? 'Teammate';
               return (
-                <View key={s.id} style={[styles.person, { backgroundColor: c.card, borderColor: c.border }]}>
+                <View key={s.id} style={[styles.person, glass(c)]}>
                   <Avatar name={name} c={c} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: c.text, fontWeight: '600' }}>{name}</Text>
@@ -131,7 +131,7 @@ function Team() {
                   key={t.id}
                   accessibilityRole="button"
                   onPress={() => openTask(t.id)}
-                  style={({ pressed }) => [styles.person, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}>
+                  style={({ pressed }) => [styles.person, glass(c), { opacity: pressed ? 0.85 : 1 }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: c.text, fontWeight: '600' }} numberOfLines={1}>
                       {t.title}
@@ -182,8 +182,7 @@ const styles = StyleSheet.create({
     flexBasis: '47%',
     flexGrow: 1,
     padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.lg,
   },
   statValue: { fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
   statLabel: { fontSize: 14, marginTop: 2 },
@@ -194,11 +193,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.lg,
     marginBottom: space.sm,
   },
   avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  blocker: { padding: space.md, borderRadius: radius.md, marginBottom: space.sm, gap: 4 },
+  blocker: { padding: space.md, borderRadius: radius.lg, marginBottom: space.sm, gap: 4 },
   activity: { flexDirection: 'row', gap: space.md, marginBottom: space.md, alignItems: 'flex-start' },
 });

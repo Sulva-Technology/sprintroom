@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { Platform, Pressable, Text } from 'react-native';
 
 import { uses24Hour } from '@/core/alarms';
-import { radius, space, useColors } from '@/lib/theme';
+import { glass, radius, space, useColors } from '@/lib/theme';
 
 export type MomentPickerProps = {
   mode: 'time' | 'date';
@@ -46,8 +46,8 @@ export function MomentPicker({ mode, label, value, text, minimumDate, onChange }
       style={({ pressed }) => ({
         alignItems: 'center',
         padding: space.lg,
+        ...glass(c),
         borderRadius: radius.lg,
-        backgroundColor: c.chip,
         opacity: pressed ? 0.8 : 1,
       })}>
       <Text style={{ color: c.text, fontSize: mode === 'time' ? 52 : 17, fontWeight: mode === 'time' ? '300' : '600' }}>{text}</Text>

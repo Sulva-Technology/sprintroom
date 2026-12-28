@@ -49,9 +49,10 @@ function RootNavigator() {
     <Stack
       screenOptions={{
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: c.background },
-        headerTintColor: c.primary,
-        headerTitleStyle: { color: c.text },
+        // Each screen draws its own frosted glass behind the header.
+        headerTransparent: true,
+        headerTintColor: c.text,
+        headerTitleStyle: { color: c.text, fontWeight: '600' },
         contentStyle: { backgroundColor: c.background },
       }}>
       <Stack.Protected guard={signedIn} redirectTo="sign-in">

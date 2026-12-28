@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { TaskWithProject } from '@/api/tasks';
 import { describeDeadline, isTaskStatus, STATUS_LABELS } from '@/core/tasks';
-import { priorityColor, radius, space, statusColor, useColors } from '@/lib/theme';
+import { glass, priorityColor, radius, space, statusColor, useColors } from '@/lib/theme';
 
 export function TaskRow({ task, todayKey }: { task: TaskWithProject; todayKey: string }) {
   const c = useColors();
@@ -19,7 +19,7 @@ export function TaskRow({ task, todayKey }: { task: TaskWithProject; todayKey: s
       onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 },
+        glass(c), { opacity: pressed ? 0.85 : 1 },
       ]}>
       <View style={[styles.priority, { backgroundColor: priorityColor(task.priority, c) }]} />
       <View style={styles.main}>
@@ -50,16 +50,16 @@ export function TaskRow({ task, todayKey }: { task: TaskWithProject; todayKey: s
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: space.sm,
-    overflow: 'hidden',
+    borderRadius: radius.lg,
+    marginBottom: space.md,
+    padding: space.lg,
+    gap: space.md,
   },
-  priority: { width: 4 },
-  main: { flex: 1, padding: space.md, gap: 6 },
-  title: { fontSize: 16, fontWeight: '600' },
+  priority: { width: 4, borderRadius: 2 },
+  main: { flex: 1, gap: space.sm },
+  title: { fontSize: 17, letterSpacing: -0.2, fontWeight: '600' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
   badgeText: { fontSize: 13, fontWeight: '600' },
   metaText: { fontSize: 14 },
   blocked: { fontSize: 14 },

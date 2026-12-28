@@ -42,7 +42,7 @@ export default function ResetPassword() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen edges={[]}>
+      <Screen>
         <ErrorBanner message={error} />
         {!sent ? (
           <>

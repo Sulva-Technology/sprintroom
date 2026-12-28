@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { listMyInvites } from '@/api/workspaces';
-import { Body, Button, Card, ErrorBanner, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Body, Button, Card, ErrorBanner, Row, Screen, SectionHeader, Title, Toggle } from '@/components/ui';
 import { cancelFocusWarning, isPushRegistered, registerForPush, unregisterPush } from '@/lib/notify';
 import { confirm } from '@/lib/confirm';
 import { ROLE_LABELS } from '@/core/members';
@@ -65,19 +65,19 @@ export default function Settings() {
     <Screen>
       <Title subtitle={profile?.email ?? undefined}>{profile?.full_name || 'Your account'}</Title>
 
-      <Row title="Alarms" detail="Wake up, be on time" onPress={() => router.push({ pathname: '/focus', params: { view: 'alarms' } })} />
+      <Row icon="alarm" title="Alarms" detail="Wake up, be on time" onPress={() => router.push({ pathname: '/focus', params: { view: 'alarms' } })} />
       {activeWorkspaceId ? (
         <>
-          <Row title="Team pulse" detail="Who is focusing, blocked or overdue" onPress={() => router.push('/team')} />
-          <Row title="Cycle" detail="This week's commitment" onPress={() => router.push('/cycle')} />
-          <Row title="Rhythms" detail="Habits, streaks and reminders" onPress={() => router.push('/rhythms')} />
-          <Row title="Finances" detail="Income and expenses" onPress={() => router.push('/finances')} />
-          <Row title="Members" detail="Invite people, change roles" onPress={() => router.push('/workspace/members')} />
+          <Row icon="team" title="Team pulse" detail="Who is focusing, blocked or overdue" onPress={() => router.push('/team')} />
+          <Row icon="cycle" title="Cycle" detail="This week's commitment" onPress={() => router.push('/cycle')} />
+          <Row icon="rhythm" title="Rhythms" detail="Habits, streaks and reminders" onPress={() => router.push('/rhythms')} />
+          <Row icon="money" title="Finances" detail="Income and expenses" onPress={() => router.push('/finances')} />
+          <Row icon="people" title="Members" detail="Invite people, change roles" onPress={() => router.push('/workspace/members')} />
         </>
       ) : null}
-      <Row title="Invites" detail="Workspaces you were invited to" badge={invites?.length} onPress={() => router.push('/invites')} />
-      <Row title="Sync" detail={pending ? `${pending} waiting to upload` : 'Everything is on this phone and backed up'} onPress={() => router.push('/sync')} />
-      <Row title="Your account" detail="Name, password, delete account" onPress={() => router.push('/account')} />
+      <Row icon="invite" title="Invites" detail="Workspaces you were invited to" badge={invites?.length} onPress={() => router.push('/invites')} />
+      <Row icon="sync" title="Sync" detail={pending ? `${pending} waiting to upload` : 'Everything is on this phone and backed up'} onPress={() => router.push('/sync')} />
+      <Row icon="account" title="Your account" detail="Name, password, delete account" onPress={() => router.push('/account')} />
 
       <SectionHeader>Workspace</SectionHeader>
       <Card style={{ padding: 0 }}>
@@ -92,14 +92,14 @@ export default function Settings() {
               onPress={() => switchWorkspace(m.workspaceId)}
               style={({ pressed }) => [
                 styles.workspace,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                i > 0 && { borderTopWidth: 1, borderTopColor: c.line },
                 { opacity: pressed ? 0.7 : 1 },
               ]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: c.text, fontWeight: active ? '700' : '500', fontSize: 16 }}>{m.name}</Text>
                 <Text style={{ color: c.textMuted, fontSize: 14 }}>{ROLE_LABELS[m.role] ?? m.role}</Text>
               </View>
-              <View style={[styles.radio, { borderColor: active ? c.primary : c.border }]}>
+              <View style={[styles.radio, { borderColor: active ? c.primary : c.textMuted }]}>
                 {active ? <View style={[styles.radioDot, { backgroundColor: c.primary }]} /> : null}
               </View>
             </Pressable>
@@ -116,7 +116,7 @@ export default function Settings() {
             <Body style={{ fontWeight: '600' }}>Inbox push</Body>
             <Body muted>Assignments, comments and blockers, sent to this phone.</Body>
           </View>
-          <Switch value={pushOn} onValueChange={togglePush} disabled={pushBusy} accessibilityLabel="Inbox push notifications" />
+          <Toggle value={pushOn} onValueChange={togglePush} disabled={pushBusy} accessibilityLabel="Inbox push notifications" />
         </View>
         <ErrorBanner message={pushNote} />
       </Card>

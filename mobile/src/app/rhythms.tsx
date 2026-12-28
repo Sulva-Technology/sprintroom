@@ -18,11 +18,11 @@ export default function Rhythms() {
   // Device-local, like the reminders themselves.
   const todayKey = dateKeyInTimeZone(new Date(), deviceTimeZone());
   const { data, error, refreshing, reload } = useData(`habits:${userId}:${todayKey}`, () => listHabits(userId, todayKey));
-  if (!data) return error ? <Screen edges={[]}><ErrorBanner message={error} /></Screen> : <Loading />;
+  if (!data) return error ? <Screen><ErrorBanner message={error} /></Screen> : <Screen scroll={false}><Loading /></Screen>;
 
   const habits = data.flatMap((d) => d.habits);
   return (
-    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
       <ErrorBanner message={error} />
       <Quote moment={habits.length === 0 ? 'start' : dayMoment(habits)} />
       {data.length === 0 ? (

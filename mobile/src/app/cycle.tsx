@@ -36,7 +36,7 @@ function CycleView() {
   const progress = data ? cycleProgress(data.tasks) : null;
 
   return (
-    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
       <ErrorBanner message={error ?? startError} />
       {data && !data.current ? (
         <Card>

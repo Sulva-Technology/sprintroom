@@ -46,7 +46,7 @@ export default function Account() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen edges={[]}>
+      <Screen>
         {!deleting ? <ErrorBanner message={error} /> : null}
         <Field label="Full name" value={name} onChangeText={setName} maxLength={100} />
         {nameDraft !== null && name.trim() !== (profile?.full_name ?? '') ? (

@@ -3,9 +3,10 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { setRhythmDone } from '@/api/rhythms';
+import { Icon } from '@/components/glass';
 import { Card, ErrorBanner, Row, SectionHeader } from '@/components/ui';
 import { chainSummary, comebackLine, streakLabel, type ChainDay, type Habit } from '@/core/habits';
-import { radius, space, useColors } from '@/lib/theme';
+import { space, useColors } from '@/lib/theme';
 import { useAction } from '@/lib/use-action';
 import { useUserId } from '@/providers/auth';
 
@@ -16,7 +17,7 @@ export function HabitChain({ chain }: { chain: ChainDay[] }) {
     done: { backgroundColor: c.primary },
     missed: { borderWidth: 1, borderColor: c.textMuted },
     open: { borderWidth: 2, borderColor: c.primary },
-    off: { backgroundColor: c.chip, height: 4 },
+    off: { backgroundColor: c.inset, height: 4 },
   };
   return (
     <View accessible accessibilityLabel={chainSummary(chain)} style={{ gap: space.xs }}>
@@ -44,7 +45,7 @@ function HabitRow({ habit, onPress }: { habit: Habit; onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
       <View style={[styles.box, { borderColor: doneToday ? c.primary : c.textMuted, backgroundColor: doneToday ? c.primary : 'transparent' }]}>
-        {doneToday ? <Text style={{ color: c.primaryText, fontSize: 14, fontWeight: '700' }}>✓</Text> : null}
+        {doneToday ? <Icon name="check" size={18} color={c.primaryText} /> : null}
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 16, color: doneToday ? c.textMuted : c.text, textDecorationLine: doneToday ? 'line-through' : 'none' }}>{habit.title}</Text>
@@ -93,6 +94,7 @@ export function HabitsToday({ habits, todayKey, link }: { habits: Habit[]; today
 export function FirstHabit() {
   return (
     <Row
+      icon="rhythm"
       title="Start one small habit"
       detail="Pick something that takes two minutes. It shows up here every day you plan it."
       onPress={() => router.push('/rhythm/edit')}
@@ -104,5 +106,5 @@ const styles = StyleSheet.create({
   chain: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 14 },
   day: { flex: 1, height: 14, borderRadius: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingVertical: space.xs },
-  box: { width: 26, height: 26, borderRadius: radius.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

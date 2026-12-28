@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AlarmHelp } from '@/components/alarm-help';
-import { Body, Button, Empty, Screen, Title } from '@/components/ui';
+import { Body, Button, Empty, Screen, Title, Toggle } from '@/components/ui';
 import { describeDays, describeWait, formatAlarmTime, nextRing, switchOn, type Alarm } from '@/core/alarms';
 import { dismissAlarm, ensureAlarmAccess, setAlarmGroup, useAlarmProblems } from '@/lib/alarms';
 import { saveAlarm, useClock } from '@/lib/clock';
-import { radius, space, useColors } from '@/lib/theme';
+import { glass, radius, space, useColors } from '@/lib/theme';
 import { useNow } from '@/lib/use-now';
 import { useUserId } from '@/providers/auth';
 
@@ -25,7 +25,7 @@ function AlarmRow({ alarm, now }: { alarm: Alarm; now: number }) {
   };
 
   return (
-    <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
+    <View style={[styles.row, glass(c)]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Edit ${alarm.label || 'alarm'}, ${formatAlarmTime(alarm.time)}`}
@@ -36,7 +36,7 @@ function AlarmRow({ alarm, now }: { alarm: Alarm; now: number }) {
           {[alarm.label, describeDays(alarm, now), rings ? describeWait(rings, now) : 'Off'].filter(Boolean).join(' · ')}
         </Text>
       </Pressable>
-      <Switch value={on} onValueChange={(next) => void toggle(next)} accessibilityLabel={`${alarm.label || 'Alarm'} at ${formatAlarmTime(alarm.time)}`} />
+      <Toggle value={on} onValueChange={(next) => void toggle(next)} accessibilityLabel={`${alarm.label || 'Alarm'} at ${formatAlarmTime(alarm.time)}`} />
     </View>
   );
 }
@@ -85,7 +85,6 @@ const styles = StyleSheet.create({
     gap: space.md,
     padding: space.lg,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: space.sm,
   },
   time: { fontSize: 36, fontWeight: '300', fontVariant: ['tabular-nums'] },

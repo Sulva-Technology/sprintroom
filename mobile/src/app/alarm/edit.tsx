@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { AlarmHelp } from '@/components/alarm-help';
 import { MomentPicker } from '@/components/moment-picker';
-import { Body, Button, Chip, ChipRow, ErrorBanner, Field, Screen, SectionHeader } from '@/components/ui';
+import { Body, Button, Chip, ChipRow, ErrorBanner, Field, Screen, SectionHeader, Toggle } from '@/components/ui';
 import {
   describeDays,
   describeWait,
@@ -82,7 +82,7 @@ export default function EditAlarm() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: existing ? 'Edit alarm' : 'New alarm' }} />
-      <Screen edges={[]}>
+      <Screen>
         <AlarmHelp />
         <MomentPicker
           mode="time"
@@ -137,7 +137,7 @@ export default function EditAlarm() {
         {Platform.OS === 'android' ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.lg }}>
             <Body>Vibrate</Body>
-            <Switch value={alarm.vibrate} onValueChange={(vibrate) => change({ vibrate })} accessibilityLabel="Vibrate" />
+            <Toggle value={alarm.vibrate} onValueChange={(vibrate) => change({ vibrate })} accessibilityLabel="Vibrate" />
           </View>
         ) : null}
 

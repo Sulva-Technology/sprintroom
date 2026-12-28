@@ -5,7 +5,7 @@ import { Screen } from '@/components/ui';
 
 export default function Invites() {
   return (
-    <Screen edges={[]}>
+    <Screen>
       <InviteList showEmpty onAccepted={() => router.dismissTo('/')} />
     </Screen>
   );

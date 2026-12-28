@@ -11,7 +11,7 @@ export function AlarmHelp() {
   return (
     <View style={{ gap: space.sm, marginBottom: problems.length ? space.md : 0 }}>
       {problems.map(({ setting, text }) => (
-        <Card key={text} style={{ backgroundColor: c.warningSoft, borderColor: c.warningSoft }}>
+        <Card key={text} style={{ backgroundColor: c.warningSoft, borderColor: c.border }}>
           <Body>{text}</Body>
           {setting ? (
             <Button label="Fix it" variant="secondary" onPress={() => openAlarmSetting(setting)} style={{ marginTop: space.sm }} />

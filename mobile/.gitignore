@@ -46,5 +46,6 @@ modules/*/android/.cxx/
 
 # screenshots from scripts/alarm-restart-test.sh
 /app.png
+/look-*.png
 /ringing.png
 /ios.png

@@ -14,7 +14,7 @@ import { dayMoment } from '@/core/habits';
 import { dateKeyInTimeZone, deviceTimeZone, groupMyDay } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
 import { useData } from '@/lib/use-data';
-import { radius, space, useColors } from '@/lib/theme';
+import { glass, radius, space, useColors } from '@/lib/theme';
 import { useUserId } from '@/providers/auth';
 import { useWorkspace } from '@/providers/workspace';
 
@@ -96,7 +96,7 @@ function MyDay() {
       {rhythms ? <Quote moment={dayMoment(habits)} /> : null}
 
       {editable ? (
-        <View style={[styles.addRow, { backgroundColor: c.card, borderColor: c.border }]}>
+        <View style={[styles.addRow, glass(c)]}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
@@ -183,11 +183,10 @@ const styles = StyleSheet.create({
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingLeft: space.md,
+    borderRadius: radius.pill,
+    paddingLeft: space.lg,
     marginBottom: space.md,
   },
   addInput: { flex: 1, fontSize: 16, paddingVertical: space.md },
-  addMore: { paddingHorizontal: space.md, paddingVertical: space.md },
+  addMore: { paddingHorizontal: space.lg, paddingVertical: space.md },
 });

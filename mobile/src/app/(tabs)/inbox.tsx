@@ -9,7 +9,7 @@ import { notificationTitle, unreadCount } from '@/core/notifications';
 import { timeAgo } from '@/core/pulse';
 import { useData } from '@/lib/use-data';
 import { useNow } from '@/lib/use-now';
-import { radius, space, useColors } from '@/lib/theme';
+import { glass, radius, space, useColors } from '@/lib/theme';
 import { useUserId } from '@/providers/auth';
 import { useWorkspace } from '@/providers/workspace';
 
@@ -64,11 +64,12 @@ function Inbox() {
           onPress={() => void open(n)}
           style={({ pressed }) => [
             styles.row,
-            { backgroundColor: n.read_at ? c.card : c.primarySoft, borderColor: c.border, opacity: pressed ? 0.85 : 1 },
+            glass(c),
+            { opacity: pressed ? 0.85 : 1 },
           ]}>
           {!n.read_at ? <View style={[styles.dot, { backgroundColor: c.primary }]} /> : null}
           <View style={styles.main}>
-            <Text style={[styles.title, { color: c.text }]}>{notificationTitle(n.type, n.actor_name)}</Text>
+            <Text style={[styles.title, { color: c.text, fontWeight: n.read_at ? '500' : '700' }]}>{notificationTitle(n.type, n.actor_name)}</Text>
             {n.task_title ? (
               <Text style={{ color: c.text }} numberOfLines={1}>
                 {n.task_title}
@@ -99,14 +100,13 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: space.md,
-    padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    padding: space.lg,
+    borderRadius: radius.lg,
     marginBottom: space.sm,
     alignItems: 'flex-start',
   },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   main: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: '600' },
+  title: { fontSize: 16 },
   time: { fontSize: 13, marginTop: 4 },
 });

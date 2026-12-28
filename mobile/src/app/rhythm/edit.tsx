@@ -30,7 +30,7 @@ export default function EditRhythm() {
   if (id && !rhythms && !loadError) return <Loading />;
   if (id && !existing) {
     return (
-      <Screen edges={[]}>
+      <Screen>
         <ErrorBanner message={loadError ?? 'Rhythm not found'} />
       </Screen>
     );
@@ -67,7 +67,7 @@ export default function EditRhythm() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: id ? 'Edit rhythm' : 'New rhythm' }} />
-      <Screen edges={[]}>
+      <Screen>
         {id ? null : <Quote moment="start" />}
         <Field label="Rhythm name" value={name} onChangeText={setName} maxLength={100} placeholder="Morning routine" />
         {lines.map((line, i) => (

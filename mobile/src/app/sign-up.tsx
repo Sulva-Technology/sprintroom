@@ -26,7 +26,7 @@ export default function SignUp() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen edges={[]}>
+      <Screen>
         <ErrorBanner message={error} />
         <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" />
         <Field

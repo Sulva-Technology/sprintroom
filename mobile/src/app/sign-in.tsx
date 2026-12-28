@@ -31,7 +31,7 @@ export default function SignIn() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentStyle={styles.content}>
         <View style={styles.logoWrap}>
-          <Image source={require('@/assets/images/icon.png')} style={styles.logo} accessibilityLabel="SprintRoom" />
+          <Image source={require('@/assets/images/splash-icon.png')} style={styles.logo} accessibilityLabel="SprintRoom" />
         </View>
         <Title subtitle="Plan the week. Protect the focus. Clear the blockers.">SprintRoom</Title>
         <ErrorBanner message={error} />

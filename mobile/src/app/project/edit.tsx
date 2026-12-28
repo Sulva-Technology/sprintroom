@@ -44,7 +44,7 @@ export default function EditProject() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: id ? 'Edit project' : 'New project' }} />
-      <Screen edges={[]}>
+      <Screen>
         <ErrorBanner message={error ?? loadError} />
         <Field label="Name" value={name} onChangeText={setName} autoFocus={!id} maxLength={100} />
         <Field label="What is it for?" value={description} onChangeText={setDescription} multiline maxLength={500} />

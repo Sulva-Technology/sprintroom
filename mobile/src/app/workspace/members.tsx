@@ -45,7 +45,7 @@ function Members() {
     { remote: true },
   );
 
-  if (!members) return loadError ? <Screen edges={[]}><ErrorBanner message={loadError} /></Screen> : <Loading />;
+  if (!members) return loadError ? <Screen><ErrorBanner message={loadError} /></Screen> : <Screen scroll={false}><Loading /></Screen>;
   const ownerCount = members.filter((m) => m.role === 'owner').length;
 
   const tellThem = (address: string) =>
@@ -96,7 +96,7 @@ function Members() {
   };
 
   return (
-    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.primary} />}>
       <ErrorBanner message={error} />
 
       {admin ? (

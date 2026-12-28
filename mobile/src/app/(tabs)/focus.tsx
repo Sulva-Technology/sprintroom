@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   cancelFocusSession,
@@ -16,7 +16,7 @@ import { listWorkspaceTasks } from '@/api/tasks';
 import { AlarmsPanel } from '@/components/alarms-panel';
 import { Quote } from '@/components/quote';
 import { TimersPanel } from '@/components/timers-panel';
-import { Body, Button, Card, Chip, ChipRow, Empty, ErrorBanner, Field, Loading, Screen, SectionHeader, Title } from '@/components/ui';
+import { Body, Button, Card, Chip, ChipRow, Empty, ErrorBanner, Field, Loading, Screen, SectionHeader, Title, Toggle } from '@/components/ui';
 import { WorkspaceGate } from '@/components/workspace-gate';
 import { computeFocusTimer, FOCUS_DURATIONS, isShortSession, KEEP_GOING_MINUTES, TWO_MINUTES } from '@/core/focus';
 import { isMyTask } from '@/core/tasks';
@@ -24,7 +24,7 @@ import { canEdit } from '@/core/workspace';
 import { ensureAlarmAccess } from '@/lib/alarms';
 import { useData } from '@/lib/use-data';
 import { useNow } from '@/lib/use-now';
-import { radius, space, useColors } from '@/lib/theme';
+import { glass, radius, space, useColors } from '@/lib/theme';
 import { useUserId } from '@/providers/auth';
 import { useFocusSession } from '@/providers/focus';
 import { useWorkspace } from '@/providers/workspace';
@@ -33,7 +33,7 @@ function ProgressBar({ progress }: { progress: number }) {
   const c = useColors();
   return (
     <View
-      style={[styles.track, { backgroundColor: c.chip }]}
+      style={[styles.track, { backgroundColor: c.inset }]}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
       <View style={[styles.fill, { backgroundColor: c.primary, width: `${Math.min(100, progress * 100)}%` }]} />
@@ -177,7 +177,7 @@ function RunningSession({ header }: { header: ReactNode }) {
           />
           <View style={styles.switchRow}>
             <Body>This was meaningful progress</Body>
-            <Switch value={meaningful} onValueChange={setMeaningful} accessibilityLabel="Meaningful progress" />
+            <Toggle value={meaningful} onValueChange={setMeaningful} accessibilityLabel="Meaningful progress" />
           </View>
           <Button label={isShort ? 'Stop here and log it' : 'Log session'} variant={isShort ? 'secondary' : 'primary'} onPress={complete} loading={busy === 'complete'} />
         </Card>
@@ -281,7 +281,7 @@ function StartSession({ header }: { header: ReactNode }) {
         accessibilityRole="radio"
         accessibilityState={{ selected: taskId === null }}
         onPress={() => setTaskId(null)}
-        style={[styles.option, { borderColor: taskId === null ? c.primary : c.border, backgroundColor: c.card }]}>
+        style={[styles.option, glass(c), taskId === null ? { borderColor: c.primary, backgroundColor: c.primarySoft } : null]}>
         <Text style={{ color: c.text, fontWeight: '600' }}>Instant focus</Text>
         <Text style={{ color: c.textMuted }}>No task, just protected time</Text>
       </Pressable>
@@ -291,7 +291,7 @@ function StartSession({ header }: { header: ReactNode }) {
           accessibilityRole="radio"
           accessibilityState={{ selected: taskId === t.id }}
           onPress={() => setTaskId(t.id)}
-          style={[styles.option, { borderColor: taskId === t.id ? c.primary : c.border, backgroundColor: c.card }]}>
+          style={[styles.option, glass(c), taskId === t.id ? { borderColor: c.primary, backgroundColor: c.primarySoft } : null]}>
           <Text style={{ color: c.text, fontWeight: '600' }} numberOfLines={2}>
             {t.title}
           </Text>
@@ -354,6 +354,6 @@ const styles = StyleSheet.create({
   distraction: { paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.pill, marginTop: space.sm },
   controls: { flexDirection: 'row', gap: space.md, marginTop: space.lg },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.lg },
-  option: { borderWidth: 1.5, borderRadius: radius.md, padding: space.md, marginBottom: space.sm, gap: 2 },
+  option: { borderRadius: radius.lg, padding: space.lg, marginBottom: space.sm, gap: 2 },
   hint: { textAlign: 'center', marginTop: space.lg, fontSize: 14 },
 });

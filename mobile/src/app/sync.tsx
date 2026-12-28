@@ -15,7 +15,7 @@ export default function Sync() {
   const waiting = pendingChanges();
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <Card>
         <Body style={{ fontWeight: '700' }}>{message?.text ?? (status.pending ? 'Uploading your changes' : 'Everything is up to date')}</Body>
         <Body muted>{status.syncedAt && now ? `Last synced ${timeAgo(status.syncedAt, now)}` : 'Not synced yet'}</Body>
