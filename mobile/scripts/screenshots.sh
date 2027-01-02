@@ -34,6 +34,7 @@ for mode in light dark; do
   shot $mode-focus focus
   shot $mode-inbox inbox
   shot $mode-task task/new
+  shot $mode-tour tour
 done
 adb shell cmd uimode night no
 echo "Photographed every screen."

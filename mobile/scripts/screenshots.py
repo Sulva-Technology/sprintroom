@@ -20,6 +20,8 @@ session = {
 login = sqlite3.connect(out / 'ExpoSQLiteStorage')
 login.execute('CREATE TABLE storage (key TEXT PRIMARY KEY NOT NULL, value TEXT)')
 login.execute('INSERT INTO storage VALUES (?, ?)', ('sprintroom.auth', json.dumps(session)))
+# The tour opens by itself for someone new, over whatever is being photographed.
+login.execute('INSERT INTO storage VALUES (?, ?)', (f'sprintroom.tour.{me}', 'done'))
 login.execute('PRAGMA user_version = 1')
 login.commit()
 

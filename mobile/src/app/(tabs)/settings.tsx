@@ -8,7 +8,9 @@ import { Body, Button, Card, ErrorBanner, Row, Screen, SectionHeader, Title, Tog
 import { cancelFocusWarning, isPushRegistered, registerForPush, unregisterPush } from '@/lib/notify';
 import { confirm } from '@/lib/confirm';
 import { ROLE_LABELS } from '@/core/members';
+import { tourDetail } from '@/core/tour';
 import { radius, space, useColors } from '@/lib/theme';
+import { useTour } from '@/lib/tour';
 import { useData } from '@/lib/use-data';
 import { getSyncStatus, syncNow, useSyncStatus } from '@/offline';
 import { useAuth, useUserId } from '@/providers/auth';
@@ -22,6 +24,7 @@ export default function Settings() {
   const userId = useUserId();
   const { signOut: leave } = useAuth();
   const { pending } = useSyncStatus();
+  const tour = useTour(userId);
   const { profile, memberships, activeWorkspaceId, switchWorkspace } = useWorkspace();
   const [pushOn, setPushOn] = useState(isPushRegistered());
   const [pushBusy, setPushBusy] = useState(false);
@@ -65,6 +68,7 @@ export default function Settings() {
     <Screen>
       <Title subtitle={profile?.email ?? undefined}>{profile?.full_name || 'Your account'}</Title>
 
+      <Row icon="help" title="How to use SprintRoom" detail={tourDetail(tour)} onPress={() => router.push('/tour')} />
       <Row icon="alarm" title="Alarms" detail="Wake up, be on time" onPress={() => router.push({ pathname: '/focus', params: { view: 'alarms' } })} />
       <Row icon="friends" title="Friends" detail="Keep each other accountable" onPress={() => router.push('/friends')} />
       {activeWorkspaceId ? (

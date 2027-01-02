@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { listHabits } from '@/api/rhythms';
@@ -14,6 +14,7 @@ import { WorkspaceGate } from '@/components/workspace-gate';
 import { dayMoment } from '@/core/habits';
 import { dateKeyInTimeZone, deviceTimeZone, groupMyDay } from '@/core/tasks';
 import { canEdit } from '@/core/workspace';
+import { readTour, saveTour } from '@/lib/tour';
 import { useData } from '@/lib/use-data';
 import { glass, radius, space, useColors } from '@/lib/theme';
 import { useUserId } from '@/providers/auth';
@@ -48,6 +49,15 @@ function MyDay() {
   const habitDay = dateKeyInTimeZone(new Date(), deviceTimeZone());
   const { data: rhythms } = useData(`habits:${userId}:${habitDay}`, () => listHabits(userId, habitDay));
   const habits = useMemo(() => (rhythms ?? []).flatMap((r) => r.habits), [rhythms]);
+
+  // Once per person, and only when they are looking: an alarm may have opened another screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (readTour(userId) !== null) return;
+      saveTour(userId, 0);
+      router.push('/tour');
+    }, [userId]),
+  );
 
   const todayKey = dateKeyInTimeZone(new Date(), profile?.timezone);
   const tasks = useMemo(() => data ?? [], [data]);

@@ -67,6 +67,7 @@ function RootNavigator() {
       }}>
       <Stack.Protected guard={signedIn} redirectTo="sign-in">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="tour" options={{ headerShown: false }} />
         <Stack.Screen name="task/[id]" options={{ title: 'Task', headerBackTitle: 'Back' }} />
         <Stack.Screen name="task/new" options={{ title: 'New task', presentation: 'modal' }} />
         <Stack.Screen name="project/[id]" options={{ title: 'Project', headerBackTitle: 'Back' }} />

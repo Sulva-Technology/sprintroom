@@ -66,6 +66,7 @@ const ICONS = {
   people: { ios: 'person.2', android: 'group', web: 'group' },
   invite: { ios: 'envelope', android: 'mail', web: 'mail' },
   sync: { ios: 'arrow.clockwise.icloud', android: 'cloud_sync', web: 'cloud_sync' },
+  help: { ios: 'questionmark.circle', android: 'help', web: 'help' },
   account: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
   next: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
